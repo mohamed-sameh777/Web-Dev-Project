@@ -1,0 +1,1 @@
+﻿Global React state shared across pages (AuthContext). You can delete this placeholder once you add files here.

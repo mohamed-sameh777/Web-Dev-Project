@@ -1,0 +1,1 @@
+﻿Database connection setup (e.g. db.js). You can delete this placeholder once you add files here.
