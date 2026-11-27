@@ -4,10 +4,10 @@ const MIN_TEXT_LENGTH = 80;
 const GEMINI_MODEL = "gemini-2.5-flash";
 
 // Helper: Call Gemini REST API using Node's built-in fetch
-const generateGeminiSummary = async (title, bodyText) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+const GenerateAISummary = async (title, bodyText) => {
+  const apiKey = process.env.API_KEY;
   if (!apiKey || apiKey.startsWith("your_")) {
-    const err = new Error("GEMINI_API_KEY is not configured on the server");
+    const err = new Error("API_KEY is not configured on the server");
     err.statusCode = 503;
     throw err;
   }
@@ -21,7 +21,7 @@ const generateGeminiSummary = async (title, bodyText) => {
     `Post content:\n${bodyText}`,
   ].join("\n");
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+  const url = `url for ai model`;
 
   const response = await fetch(url, {
     method: "POST",
@@ -115,7 +115,7 @@ const summarizePost = async (req, res) => {
     }
 
     // 3. Call Gemini API on the backend
-    const summary = await generateGeminiSummary(title, bodyText);
+    const summary = await generateAISummary(title, bodyText);
     const now = new Date();
 
     // 4. Persist cache without bumping post.updatedAt
