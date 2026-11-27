@@ -3,6 +3,8 @@ const cors = require("cors");
 require("dotenv").config();
 
 const commRoutes = require("./routes/commRoutes");
+const commentRoutes = require("./routes/commentRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
@@ -22,6 +24,8 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/communities", commRoutes);
+app.use("/api/comments", commentRoutes);
+app.use("/api/ai", aiRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
