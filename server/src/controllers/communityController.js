@@ -1,0 +1,110 @@
+const mongoose = require('mongoose');
+const Community = require('../models/Community');
+
+const resolveUserId = (req) => {
+  const candidate = req.user?.id || req.user?._id || req.body?.userId || req.query?.userId;
+  if (candidate && mongoose.Types.ObjectId.isValid(candidate)) {
+    return candidate;
+  }
+  return new mongoose.Types.ObjectId('656565656565656565656565');
+};
+
+exports.getAllCommunities = async (req, res) => {
+  try {
+    const communities = await Community.find().sort({ createdAt: -1 });
+    res.status(200).json(communities);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch communities', error: error.message });
+  }
+};
+
+// GET /api/communities/:name
+exports.getCommunityByName = async (req, res) => {
+  try {
+    const normalizedName = req.params.name.trim().toLowerCase();
+    const community = await Community.findOne({ name: normalizedName });
+
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch community', error: error.message });
+  }
+};
+
+// POST /api/communities
+exports.createCommunity = async (req, res) => {
+  try {
+    const { name, description } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ message: 'Community name is required' });
+    }
+
+    const normalizedName = name.trim().toLowerCase();
+    const existing = await Community.findOne({ name: normalizedName });
+    if (existing) {
+      return res.status(409).json({ message: 'Community name already exists' });
+    }
+
+    const creatorId = resolveUserId(req);
+    const community = await Community.create({
+      name: normalizedName,
+      description: description ? description.trim() : '',
+      creator: creatorId,
+      members: [creatorId],
+    });
+
+    res.status(201).json(community);
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: 'Community name already exists' });
+    }
+    res.status(400).json({ message: 'Failed to create community', error: error.message });
+  }
+};
+
+// POST /api/communities/:name/join
+exports.joinCommunity = async (req, res) => {
+  try {
+    const userId = resolveUserId(req);
+    const normalizedName = req.params.name.trim().toLowerCase();
+
+    const community = await Community.findOneAndUpdate(
+      { name: normalizedName },
+      { $addToSet: { members: userId } },
+      { new: true }
+    );
+
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to join community', error: error.message });
+  }
+};
+
+// POST /api/communities/:name/leave
+exports.leaveCommunity = async (req, res) => {
+  try {
+    const userId = resolveUserId(req);
+    const normalizedName = req.params.name.trim().toLowerCase();
+
+    const community = await Community.findOneAndUpdate(
+      { name: normalizedName },
+      { $pull: { members: userId } },
+      { new: true }
+    );
+
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to leave community', error: error.message });
+  }
+};
