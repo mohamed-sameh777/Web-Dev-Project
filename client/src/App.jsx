@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Link, Route, Routes, useParams } from "react-router-dom";
-import { Plus, ArrowLeft } from "lucide-react";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { Plus } from "lucide-react";
 import PostCard from "./components/PostCard";
 import SearchBar from "./components/SearchBar";
 import CreatePostPage from "./pages/CreatePostPage";
 import EditPostPage from "./pages/EditPostPage";
+import PostDetail from "./pages/PostDetail";
 import SearchResultsPage from "./pages/SearchResultsPage";
-import { getPostById, getPosts } from "./services/postService";
+import { getPosts } from "./services/postService";
 import "./App.css";
 
 // Sample users for testing Edit (Author only) and Delete (Author or Community Mod)
@@ -56,74 +57,23 @@ const INITIAL_DEMO_POSTS = [
   },
 ];
 
-// Temporary detail view so clicking a PostCard title works before Member 6 merges Post Detail + Comments
-function TemporaryPostDetail({ currentUser, previewMode, findLocalPost, onDelete }) {
-  const { id } = useParams();
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const fetched = previewMode ? findLocalPost(id) : await getPostById(id);
-        if (!cancelled) {
-          setPost(fetched || null);
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) {
-          setPost(null);
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, previewMode, findLocalPost]);
-
-  return (
-    <main className="feed-shell">
-      <div style={{ marginBottom: "12px" }}>
-        <Link to="/" className="post-form-page__back">
-          <ArrowLeft size={16} />
-          <span>Back to posts</span>
-        </Link>
-      </div>
-
-      {loading && <div className="empty-state">Loading post...</div>}
-      {!loading && !post && <div className="empty-state">Post not found.</div>}
-      {!loading && post && (
-        <>
-          <PostCard
-            post={post}
-            currentUser={currentUser}
-            onDelete={onDelete}
-            isDetail
-            useLocalDelete={previewMode}
-          />
-          <div className="detail-placeholder">
-            <strong>Comments & AI Summary slot (Member 6):</strong> Nested
-            comment threads and the Generative AI Summary button will mount right
-            below this PostCard.
-          </div>
-        </>
-      )}
-    </main>
-  );
-}
-
 export default function App() {
   const [role, setRole] = useState("author");
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [previewMode, setPreviewMode] = useState(false);
 
-  const currentUser = DEMO_USERS[role];
+  const storedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  const currentUser = previewMode
+    ? DEMO_USERS[role]
+    : storedUser || DEMO_USERS[role];
 
   // Try loading live posts from Express + MongoDB; fall back cleanly to
   // interactive preview data while MongoDB .env isn't connected yet.
@@ -302,7 +252,7 @@ export default function App() {
         <Route
           path="/posts/:id"
           element={
-            <TemporaryPostDetail
+            <PostDetail
               currentUser={currentUser}
               previewMode={previewMode}
               findLocalPost={findLocalPost}

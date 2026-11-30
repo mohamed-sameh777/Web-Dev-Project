@@ -2,8 +2,7 @@
 
 .ai-summary {
   text-align: left;
-  margin: 16px 0;
-  font-family: var(--sans);
+  margin: 0 0 12px;
 }
 
 .ai-summary__trigger {
@@ -12,17 +11,17 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-bg);
-  color: var(--text-h);
+  border: 1px solid rgba(255, 69, 0, 0.35);
+  background: rgba(255, 69, 0, 0.08);
+  color: var(--reddit-ink, #0f1a1c);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
 .ai-summary__trigger:hover:not(:disabled) {
-  opacity: 0.9;
+  background: rgba(255, 69, 0, 0.14);
 }
 
 .ai-summary__trigger:disabled {
@@ -47,8 +46,8 @@
   margin-top: 10px;
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-bg);
+  border: 1px solid rgba(255, 69, 0, 0.28);
+  background: rgba(255, 69, 0, 0.05);
 }
 
 .ai-summary__card-header {
@@ -64,7 +63,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--reddit-orange, #ff4500);
 }
 
 .ai-summary__badge {
@@ -72,9 +71,9 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
+  border: 1px solid var(--reddit-border, #e5ebee);
+  background: var(--reddit-surface, #ffffff);
+  color: var(--reddit-muted, #576f76);
 }
 
 .ai-summary__list {
@@ -88,7 +87,7 @@
 .ai-summary__list-item {
   font-size: 14px;
   line-height: 1.5;
-  color: var(--text-h);
+  color: var(--reddit-ink, #0f1a1c);
 }
 
 .ai-summary__notice {
@@ -98,9 +97,9 @@
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
-  color: var(--text);
+  border: 1px solid var(--reddit-border, #e5ebee);
+  background: var(--reddit-canvas, #f6f7f8);
+  color: var(--reddit-muted, #576f76);
   font-size: 13px;
 }
 
@@ -113,6 +112,7 @@
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid #ef4444;
+  background: var(--reddit-surface, #ffffff);
   color: #ef4444;
   font-size: 13px;
 }
