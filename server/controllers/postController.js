@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Community = require("../models/Community");
+// Register Member 1's User model so .populate("author") always works
+require("../models/User");
 
 // Guard helper: fail fast with a clear message if MongoDB is not connected yet
 function ensureDbConnected(res) {
@@ -33,7 +35,10 @@ function getCurrentUserId(req, allowBodyFallback = false) {
 // Helper: safely populate related documents.
 // `User` is only populated once Member 1 registers the User model in Mongoose.
 function populatePostQuery(query) {
-  let populated = query.populate("community", "name description creator");
+  let populated = query.populate(
+    "community",
+    "name description creator moderators"
+  );
   if (mongoose.models.User) {
     populated = populated.populate("author", "username avatar");
   }
@@ -274,17 +279,26 @@ const deletePost = async (req, res) => {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const post = await Post.findById(id).populate("community", "name creator");
+    const post = await Post.findById(id).populate(
+      "community",
+      "name creator moderators"
+    );
     if (!post) {
       return res.status(404).json({ message: "Post not found" });
     }
 
-    // Requirement #13 (Author) & Requirement #14 (Community Creator = Moderator)
+    // Requirement #13 (Author) & Requirement #14 (Community Creator or Listed Moderator)
     const isAuthor = post.author.toString() === String(userId);
-    const isModerator =
+    const isCreator =
       post.community &&
       post.community.creator &&
       post.community.creator.toString() === String(userId);
+    const isListedMod =
+      Array.isArray(post.community?.moderators) &&
+      post.community.moderators.some(
+        (modId) => modId.toString() === String(userId)
+      );
+    const isModerator = Boolean(isCreator || isListedMod);
 
     if (!isAuthor && !isModerator) {
       return res.status(403).json({

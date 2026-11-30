@@ -47,6 +47,15 @@ const postSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // Cached AI summary written by Member 6's /api/ai/summarize/:postId endpoint
+    aiSummary: {
+      type: String,
+      default: null,
+    },
+    aiSummaryUpdatedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     // Automatically creates `createdAt` and `updatedAt` timestamps

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Link, Route, Routes, useParams } from "react-router-dom";
 import { Plus, ArrowLeft } from "lucide-react";
 import PostCard from "./components/PostCard";
+import SearchBar from "./components/SearchBar";
 import CreatePostPage from "./pages/CreatePostPage";
 import EditPostPage from "./pages/EditPostPage";
+import SearchResultsPage from "./pages/SearchResultsPage";
 import { getPostById, getPosts } from "./services/postService";
 import "./App.css";
 
@@ -203,6 +205,8 @@ export default function App() {
             <span>reddit clone</span>
           </Link>
 
+          <SearchBar />
+
           <div className="app-header__right">
             {previewMode && (
               <div className="role-switcher" aria-label="Preview user role">
@@ -303,6 +307,18 @@ export default function App() {
               previewMode={previewMode}
               findLocalPost={findLocalPost}
               onDelete={handleDelete}
+            />
+          }
+        />
+
+        <Route
+          path="/search"
+          element={
+            <SearchResultsPage
+              currentUser={currentUser}
+              onDeletePost={handleDelete}
+              previewMode={previewMode}
+              localPosts={posts}
             />
           }
         />

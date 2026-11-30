@@ -62,6 +62,9 @@ export default function PostCard({
   const currentUserId = getId(currentUser);
   const authorId = getId(post.author);
   const communityCreatorId = getId(post.community?.creator);
+  const communityModerators = Array.isArray(post.community?.moderators)
+    ? post.community.moderators.map((mod) => getId(mod))
+    : [];
 
   const communityName =
     typeof post.community === "object" && post.community?.name
@@ -74,10 +77,12 @@ export default function PostCard({
 
   // Permission rules matching our backend controller:
   // - Edit: post author ONLY
-  // - Delete: post author OR community moderator (creator)
+  // - Delete: post author OR community moderator (creator or moderators array)
   const isAuthor = Boolean(currentUserId && authorId && currentUserId === authorId);
   const isModerator = Boolean(
-    currentUserId && communityCreatorId && currentUserId === communityCreatorId
+    currentUserId &&
+      ((communityCreatorId && currentUserId === communityCreatorId) ||
+        communityModerators.includes(currentUserId))
   );
   const canDelete = isAuthor || isModerator;
 
