@@ -18,7 +18,6 @@ exports.getAllCommunities = async (req, res) => {
   }
 };
 
-// GET /api/communities/:name
 exports.getCommunityByName = async (req, res) => {
   try {
     const normalizedName = req.params.name.trim().toLowerCase();
@@ -34,38 +33,94 @@ exports.getCommunityByName = async (req, res) => {
   }
 };
 
-// POST /api/communities
+
 exports.createCommunity = async (req, res) => {
   try {
-    const { name, description } = req.body;
-    if (!name || !name.trim()) {
-      return res.status(400).json({ message: 'Community name is required' });
+    const { name, description } = req.body ?? {};
+
+    // Validate community name
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({
+        message: 'Community name is required',
+      });
     }
 
     const normalizedName = name.trim().toLowerCase();
-    const existing = await Community.findOne({ name: normalizedName });
+
+    // Validate name length
+    if (normalizedName.length < 3 || normalizedName.length > 21) {
+      return res.status(400).json({
+        message: 'Community name must be between 3 and 21 characters',
+      });
+    }
+
+    // Validate allowed characters
+    if (!/^[a-z0-9_]+$/.test(normalizedName)) {
+      return res.status(400).json({
+        message: 'Community name can only contain letters, numbers and underscores',
+      });
+    }
+
+    // Validate description type
+    if (description !== undefined && typeof description !== 'string') {
+      return res.status(400).json({
+        message: 'Description must be a string',
+      });
+    }
+
+    // Validate description length
+    if (description && description.trim().length > 500) {
+      return res.status(400).json({
+        message: 'Description cannot exceed 500 characters',
+      });
+    }
+
+    // Check for duplicate community names
+    const existing = await Community.findOne({
+      name: normalizedName,
+    });
+
     if (existing) {
-      return res.status(409).json({ message: 'Community name already exists' });
+      return res.status(409).json({
+        message: 'Community name already exists',
+      });
     }
 
     const creatorId = resolveUserId(req);
+
+    // Create community
     const community = await Community.create({
       name: normalizedName,
-      description: description ? description.trim() : '',
+      description: description?.trim() || undefined,
       creator: creatorId,
       members: [creatorId],
+      moderators: [creatorId],
     });
 
-    res.status(201).json(community);
+    return res.status(201).json(community);
+
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ message: 'Community name already exists' });
+      return res.status(409).json({
+        message: 'Community name already exists',
+      });
     }
-    res.status(400).json({ message: 'Failed to create community', error: error.message });
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        message: 'Invalid community data',
+      });
+    }
+
+    console.error('Create community error:', error);
+
+    return res.status(500).json({
+      message: 'Failed to create community',
+    });
   }
 };
 
-// POST /api/communities/:name/join
+
 exports.joinCommunity = async (req, res) => {
   try {
     const userId = resolveUserId(req);
@@ -87,7 +142,6 @@ exports.joinCommunity = async (req, res) => {
   }
 };
 
-// POST /api/communities/:name/leave
 exports.leaveCommunity = async (req, res) => {
   try {
     const userId = resolveUserId(req);
