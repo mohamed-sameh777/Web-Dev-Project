@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const MIN_TEXT_LENGTH = 80;
-const GEMINI_MODEL = "gemini-2.5-flash";
+const MODEL = "to be decided later";
 
 // Helper: Call Gemini REST API using Node's built-in fetch
 const GenerateAISummary = async (title, bodyText) => {
@@ -114,7 +114,7 @@ const summarizePost = async (req, res) => {
       });
     }
 
-    // 3. Call Gemini API on the backend
+    // 3. Call  API on the backend
     const summary = await generateAISummary(title, bodyText);
     const now = new Date();
 
