@@ -51,10 +51,11 @@ const getCommentsByPost = async (req, res) => {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const flatComments = await Comment.find({ post: postId })
-      .populate("author", "username avatar")
-      .sort({ createdAt: 1 })
-      .lean();
+    const commentsQuery = Comment.find({ post: postId }).sort({ createdAt: 1 });
+    if (mongoose.models.User) {
+      commentsQuery.populate("author", "username avatar");
+    }
+    const flatComments = await commentsQuery.lean();
 
     const tree = buildCommentTree(flatComments);
 
@@ -119,7 +120,17 @@ const createComment = async (req, res) => {
       content: content.trim(),
     });
 
-    await newComment.populate("author", "username avatar");
+    if (Post) {
+      await Post.updateOne(
+        { _id: postId },
+        { $inc: { commentCount: 1 } },
+        { timestamps: false }
+      );
+    }
+
+    if (mongoose.models.User) {
+      await newComment.populate("author", "username avatar");
+    }
 
     res.status(201).json({
       ...newComment.toObject(),
@@ -169,7 +180,9 @@ const updateComment = async (req, res) => {
     comment.content = content.trim();
     comment.isEdited = true;
     await comment.save();
-    await comment.populate("author", "username avatar");
+    if (mongoose.models.User) {
+      await comment.populate("author", "username avatar");
+    }
 
     res.status(200).json(comment.toObject());
   } catch (error) {
