@@ -20,6 +20,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+textarea {
+  font: inherit;
+}
+
 #root {
   min-height: 100vh;
+}
+
+.app-layout {
+  display: flex;
+  min-height: calc(100vh - 56px);
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
 }

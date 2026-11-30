@@ -3,23 +3,23 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { Plus } from "lucide-react";
 import PostCard from "./components/PostCard";
 import SearchBar from "./components/SearchBar";
+import Sidebar from "./components/Sidebar";
+import CreateCommunityModal from "./components/CreateCommunityModal";
 import CreatePostPage from "./pages/CreatePostPage";
 import EditPostPage from "./pages/EditPostPage";
 import PostDetail from "./pages/PostDetail";
+import CommunityPage from "./pages/CommunityPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
 import { getPosts } from "./services/postService";
 import "./App.css";
 
-// Sample users for testing Edit (Author only) and Delete (Author or Community Mod)
-// before Member 1 finishes Login / AuthContext.
+// Sample users for preview mode before Member 1 finishes Login / AuthContext UI
 const DEMO_USERS = {
   author: { _id: "65f000000000000000000001", username: "student_m3" },
   moderator: { _id: "65f000000000000000000002", username: "mod_loay" },
   guest: null,
 };
 
-// Starter posts shown only when MongoDB isn't connected yet so you can test
-// PostCard, Create, Edit, and Delete immediately in your browser.
 const INITIAL_DEMO_POSTS = [
   {
     _id: "demo-post-1",
@@ -62,6 +62,8 @@ export default function App() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [previewMode, setPreviewMode] = useState(false);
+  const [showCommunityModal, setShowCommunityModal] = useState(false);
+  const [communityRefreshKey, setCommunityRefreshKey] = useState(0);
 
   const storedUser = (() => {
     try {
@@ -75,8 +77,10 @@ export default function App() {
     ? DEMO_USERS[role]
     : storedUser || DEMO_USERS[role];
 
-  // Try loading live posts from Express + MongoDB; fall back cleanly to
-  // interactive preview data while MongoDB .env isn't connected yet.
+  const handleCommunitiesChanged = useCallback(() => {
+    setCommunityRefreshKey((previous) => previous + 1);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -145,9 +149,45 @@ export default function App() {
     setPosts((prev) => prev.filter((item) => item._id !== postId));
   }, []);
 
+  const renderFeed = (postList) => (
+    <div className="feed-shell">
+      {previewMode && (
+        <div className="preview-banner">
+          <strong>Interactive Preview Mode:</strong> MongoDB isn&apos;t
+          connected yet, so you&apos;re testing with local sample posts. Once
+          MongoDB is connected, this page automatically switches to live
+          database data.
+        </div>
+      )}
+
+      {loading ? (
+        <div className="empty-state">Loading posts...</div>
+      ) : postList.length === 0 ? (
+        <div className="empty-state">
+          <p>No posts yet. Be the first to create one!</p>
+        </div>
+      ) : (
+        <div className="posts-list">
+          {postList.map((post) => (
+            <PostCard
+              key={post._id}
+              post={post}
+              currentUser={currentUser}
+              onDelete={handleDelete}
+              useLocalDelete={previewMode}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const popularPosts = [...posts].sort(
+    (a, b) => (b.voteScore || 0) - (a.voteScore || 0)
+  );
+
   return (
     <BrowserRouter>
-      {/* Temporary Member 3 header — Member 1 will replace this with <Navbar /> */}
       <header className="app-header">
         <div className="app-header__inner">
           <Link to="/" className="app-header__brand">
@@ -187,92 +227,76 @@ export default function App() {
         </div>
       </header>
 
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <main className="feed-shell">
-              {previewMode && (
-                <div className="preview-banner">
-                  <strong>Interactive Preview Mode:</strong> MongoDB isn&apos;t
-                  connected yet, so you&apos;re testing Member 3&apos;s UI with
-                  local sample posts. Once your team adds <code>server/.env</code>{" "}
-                  and connects MongoDB, this page automatically switches to live
-                  database data.
-                </div>
-              )}
-
-              {loading ? (
-                <div className="empty-state">Loading posts...</div>
-              ) : posts.length === 0 ? (
-                <div className="empty-state">
-                  <p>No posts yet. Be the first to create one!</p>
-                </div>
-              ) : (
-                <div className="posts-list">
-                  {posts.map((post) => (
-                    <PostCard
-                      key={post._id}
-                      post={post}
-                      currentUser={currentUser}
-                      onDelete={handleDelete}
-                      useLocalDelete={previewMode}
-                    />
-                  ))}
-                </div>
-              )}
-            </main>
-          }
+      <div className="app-layout">
+        <Sidebar
+          onCreateCommunity={() => setShowCommunityModal(true)}
+          refreshKey={communityRefreshKey}
         />
 
-        <Route
-          path="/submit"
-          element={
-            <CreatePostPage
-              currentUser={currentUser}
-              previewMode={previewMode}
-              onLocalCreate={handleLocalCreate}
+        <main className="main-content">
+          <Routes>
+            <Route path="/" element={renderFeed(posts)} />
+            <Route path="/popular" element={renderFeed(popularPosts)} />
+            <Route
+              path="/r/:name"
+              element={
+                <CommunityPage onMembershipChanged={handleCommunitiesChanged} />
+              }
             />
-          }
-        />
-
-        <Route
-          path="/posts/:id/edit"
-          element={
-            <EditPostPage
-              currentUser={currentUser}
-              previewMode={previewMode}
-              findLocalPost={findLocalPost}
-              onLocalUpdate={handleLocalUpdate}
-              onLocalDelete={handleDelete}
+            <Route
+              path="/submit"
+              element={
+                <CreatePostPage
+                  currentUser={currentUser}
+                  previewMode={previewMode}
+                  onLocalCreate={handleLocalCreate}
+                />
+              }
             />
-          }
-        />
-
-        <Route
-          path="/posts/:id"
-          element={
-            <PostDetail
-              currentUser={currentUser}
-              previewMode={previewMode}
-              findLocalPost={findLocalPost}
-              onDelete={handleDelete}
+            <Route
+              path="/posts/:id/edit"
+              element={
+                <EditPostPage
+                  currentUser={currentUser}
+                  previewMode={previewMode}
+                  findLocalPost={findLocalPost}
+                  onLocalUpdate={handleLocalUpdate}
+                  onLocalDelete={handleDelete}
+                />
+              }
             />
-          }
-        />
-
-        <Route
-          path="/search"
-          element={
-            <SearchResultsPage
-              currentUser={currentUser}
-              onDeletePost={handleDelete}
-              previewMode={previewMode}
-              localPosts={posts}
+            <Route
+              path="/posts/:id"
+              element={
+                <PostDetail
+                  currentUser={currentUser}
+                  previewMode={previewMode}
+                  findLocalPost={findLocalPost}
+                  onDelete={handleDelete}
+                />
+              }
             />
-          }
+            <Route
+              path="/search"
+              element={
+                <SearchResultsPage
+                  currentUser={currentUser}
+                  onDeletePost={handleDelete}
+                  previewMode={previewMode}
+                  localPosts={posts}
+                />
+              }
+            />
+          </Routes>
+        </main>
+      </div>
+
+      {showCommunityModal && (
+        <CreateCommunityModal
+          onClose={() => setShowCommunityModal(false)}
+          onCreated={handleCommunitiesChanged}
         />
-      </Routes>
+      )}
     </BrowserRouter>
   );
 }

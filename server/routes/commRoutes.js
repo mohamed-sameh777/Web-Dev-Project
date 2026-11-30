@@ -1,5 +1,12 @@
 const express = require('express');
 const router = express.Router();
+const {
+  getAllCommunities,
+  getCommunityByName,
+  createCommunity,
+  joinCommunity,
+  leaveCommunity,
+} = require('../controllers/communityController');
 
 /**
  * @swagger
@@ -29,8 +36,29 @@ const router = express.Router();
  *       201:
  *         description: Community created
  */
-router.get('/', (req, res) => res.json({ message: 'Get all communities - ready' }));
-router.post('/', (req, res) => res.status(201).json({ message: 'Create community - ready' }));
+router.get('/', getAllCommunities);
+router.post('/', createCommunity);
+
+/**
+ * @swagger
+ * /api/communities/{name}:
+ *   get:
+ *     summary: Get a community by name
+ *     tags: [Communities]
+ *     parameters:
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Community name (slug)
+ *     responses:
+ *       200:
+ *         description: Community details
+ *       404:
+ *         description: Community not found
+ */
+router.get('/:name', getCommunityByName);
 
 /**
  * @swagger
@@ -44,11 +72,14 @@ router.post('/', (req, res) => res.status(201).json({ message: 'Create community
  *         required: true
  *         schema:
  *           type: string
+ *         description: Community name (slug)
  *     responses:
  *       200:
  *         description: Joined community
+ *       404:
+ *         description: Community not found
  */
-router.post('/:name/join', (req, res) => res.json({ message: `Joined ${req.params.name}` }));
+router.post('/:name/join', joinCommunity);
 
 /**
  * @swagger
@@ -62,10 +93,13 @@ router.post('/:name/join', (req, res) => res.json({ message: `Joined ${req.param
  *         required: true
  *         schema:
  *           type: string
+ *         description: Community name (slug)
  *     responses:
  *       200:
  *         description: Left community
+ *       404:
+ *         description: Community not found
  */
-router.post('/:name/leave', (req, res) => res.json({ message: `Left ${req.params.name}` }));
+router.post('/:name/leave', leaveCommunity);
 
 module.exports = router;

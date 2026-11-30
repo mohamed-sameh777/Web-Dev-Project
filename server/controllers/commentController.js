@@ -205,13 +205,13 @@ const deleteComment = async (req, res) => {
       return res.status(400).json({ message: "Invalid comment ID" });
     }
 
-    // Build query and trace Comment -> Post -> Community.creator when Post model is registered
+    // Build query and trace Comment -> Post -> Community (creator & moderators)
     const query = Comment.findById(id);
     if (mongoose.models.Post) {
       query.populate({
         path: "post",
         select: "community",
-        populate: { path: "community", select: "creator" },
+        populate: { path: "community", select: "creator moderators" },
       });
     }
 
@@ -227,8 +227,13 @@ const deleteComment = async (req, res) => {
 
     const isAuthor = comment.author.toString() === userId.toString();
     const communityCreatorId = comment.post?.community?.creator;
+    const communityModerators = comment.post?.community?.moderators || [];
     const isCommunityMod =
-      communityCreatorId && communityCreatorId.toString() === userId.toString();
+      (communityCreatorId &&
+        communityCreatorId.toString() === userId.toString()) ||
+      communityModerators.some(
+        (modId) => modId && modId.toString() === userId.toString()
+      );
 
     if (isAuthor) {
       comment.status = "DELETED_BY_USER";

@@ -1,0 +1,23 @@
+.sidebar-section-title span {
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    text-align: left;
+}
+
+.sidebar-message {
+    line-height: 1.5;
+    margin: 4px 0;
+}
+
+.community-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.community-sidebar::-webkit-scrollbar-thumb {
+    background: #c9d2d6;
+    border-radius: 10px;
+}
+
+.community-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}

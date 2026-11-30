@@ -3,15 +3,12 @@ const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
 const commRoutes = require("./routes/commRoutes");
-<<<<<<< HEAD
 const postRoutes = require("./routes/postRoutes");
 const searchRoutes = require("./routes/searchRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
-=======
-const authRoutes = require("./routes/authRoutes");
->>>>>>> feat/auth-profile
 
 const app = express();
 
@@ -19,7 +16,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Swagger API Docs (optional until swagger packages are installed)
+// Swagger API Docs
 let swaggerEnabled = false;
 try {
   const swaggerUi = require("swagger-ui-express");
@@ -35,15 +32,12 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "OK", message: "Reddit Clone API is running" });
 });
 
+app.use("/api/auth", authRoutes);
 app.use("/api/communities", commRoutes);
-<<<<<<< HEAD
 app.use("/api/posts", postRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/ai", aiRoutes);
-=======
-app.use("/api/auth", authRoutes);
->>>>>>> feat/auth-profile
 
 // Connect to MongoDB, then start server
 const PORT = process.env.PORT || 5000;
