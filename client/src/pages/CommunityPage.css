@@ -1,0 +1,233 @@
+
+.community-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    color: #0f1a1c;
+}
+
+.community-banner {
+    height: 140px;
+    border-radius: 12px;
+    background: linear-gradient(
+        120deg,
+        #164e63,
+        #0891b2
+    );
+}
+
+.community-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 4px;
+    margin-bottom: 20px;
+}
+
+.community-header-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: #164e63;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: bold;
+    border: 4px solid white;
+    flex-shrink: 0;
+}
+
+.community-header-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.community-header-name h1 {
+    font-size: 30px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.community-moderator-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #16843d;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 6px;
+}
+
+.community-membership-button {
+    padding: 12px 24px;
+    border: 1px solid #0045ac;
+    border-radius: 999px;
+    background: #0045ac;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.community-membership-button:hover:not(:disabled) {
+    background: #003584;
+}
+
+.community-membership-button.joined {
+    background: transparent;
+    color: #0045ac;
+}
+
+.community-membership-button.joined:hover:not(:disabled) {
+    background: #e7efff;
+}
+
+.community-membership-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.community-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+    align-items: start;
+}
+
+.community-feed {
+    min-width: 0;
+}
+
+.community-empty-feed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 280px;
+    padding: 24px;
+    border: 1px dashed #c9d2d6;
+    border-radius: 12px;
+    color: #576f76;
+}
+
+.community-empty-feed h3 {
+    margin-bottom: 0;
+    color: #0f1a1c;
+}
+
+.community-empty-feed p {
+    font-size: 14px;
+}
+
+.community-about {
+    background: #f5f6f7;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.community-about h3 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.community-description {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.community-about-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #576f76;
+    margin-top: 20px;
+}
+
+.community-about hr {
+    border: none;
+    border-top: 1px solid #dce1e4;
+    margin: 20px 0;
+}
+
+.community-statistics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.community-statistics > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.community-statistics strong {
+    font-size: 22px;
+}
+
+.community-statistics span {
+    color: #576f76;
+    font-size: 12px;
+}
+
+.community-mod-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #16843d;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.community-page-message {
+    padding: 30px;
+    text-align: center;
+    color: #576f76;
+}
+
+.community-page-error {
+    padding: 16px;
+    background: #fff1ee;
+    color: #d93900;
+    border-radius: 8px;
+}
+
+.community-dev-note {
+    color: #576f76;
+    font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+    .community-content-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .community-about {
+        grid-row: 1;
+    }
+}
+
+@media (max-width: 600px) {
+    .community-header-name h1 {
+        font-size: 22px;
+    }
+
+    .community-banner {
+        height: 100px;
+    }
+
+    .community-header-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 22px;
+    }
+}

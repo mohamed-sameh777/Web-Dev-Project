@@ -1,0 +1,147 @@
+
+.community-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+}
+
+.community-modal {
+    width: 520px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #ffffff;
+    color: #0f1a1c;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.community-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.community-modal-header h2 {
+    font-size: 24px;
+    margin: 0;
+}
+
+.community-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #e5ebee;
+    cursor: pointer;
+}
+
+.community-modal-subtitle {
+    color: #576f76;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.community-modal label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    margin-top: 16px;
+}
+
+.community-name-input {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #f2f4f5;
+    border: 1px solid #c9d2d6;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.community-name-input input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #0f1a1c;
+}
+
+.community-modal textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #c9d2d6;
+    border-radius: 12px;
+    background: #f2f4f5;
+    color: #0f1a1c;
+    resize: vertical;
+}
+
+.community-name-input:focus-within,
+.community-modal textarea:focus {
+    outline: 2px solid #0045ac;
+}
+
+.community-counter {
+    display: block;
+    text-align: right;
+    color: #576f76;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.community-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.community-cancel-button,
+.community-create-button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 999px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.community-cancel-button {
+    background: #e5ebee;
+    color: #0f1a1c;
+}
+
+.community-create-button {
+    background: #0045ac;
+    color: white;
+}
+
+.community-create-button:hover:not(:disabled) {
+    background: #003584;
+}
+
+.community-modal button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.community-modal-error {
+    color: #d93900;
+    background: #fff1ee;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+}
