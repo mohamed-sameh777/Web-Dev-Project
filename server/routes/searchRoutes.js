@@ -5,7 +5,7 @@ const router = express.Router();
  * @swagger
  * /api/search:
  *   get:
- *     summary: Search communities and users (Member 3 — full logic in Step 4)
+ *     summary: Search communities and users (Member 3 — full MongoDB query in Step 4)
  *     tags: [Search]
  *     parameters:
  *       - in: query
@@ -13,6 +13,7 @@ const router = express.Router();
  *         required: true
  *         schema:
  *           type: string
+ *           example: webdev
  *         description: Search keyword (case-insensitive)
  *       - in: query
  *         name: type
@@ -24,6 +25,25 @@ const router = express.Router();
  *     responses:
  *       200:
  *         description: Matching search results grouped by category
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 query:
+ *                   type: string
+ *                   example: webdev
+ *                 type:
+ *                   type: string
+ *                   example: all
+ *                 communities:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     type: object
  *       400:
  *         description: Missing search query
  */

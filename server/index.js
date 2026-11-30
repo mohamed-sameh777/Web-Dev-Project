@@ -11,10 +11,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+let swaggerEnabled = false;
 try {
   const swaggerUi = require("swagger-ui-express");
   const swaggerSpec = require("./docs/Swagger");
   app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  swaggerEnabled = true;
 } catch {
   // Swagger packages (swagger-ui-express, swagger-jsdoc) not installed yet
 }
@@ -30,4 +32,7 @@ app.use("/api/search", searchRoutes);
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
+  if (swaggerEnabled) {
+    console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
+  }
 });
