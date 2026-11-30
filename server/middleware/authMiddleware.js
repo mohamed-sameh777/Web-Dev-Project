@@ -13,9 +13,10 @@ const requireAuth = (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     // Attach both `id` and `_id` so all teammates' controllers/middlewares work seamlessly
+    const userId = decoded.id || decoded._id;
     req.user = {
-      id: decoded.id,
-      _id: decoded.id,
+      id: userId,
+      _id: userId,
       username: decoded.username,
     };
 
@@ -38,9 +39,10 @@ const optionalAuth = (req, res, next) => {
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    const userId = decoded.id || decoded._id;
     req.user = {
-      id: decoded.id,
-      _id: decoded.id,
+      id: userId,
+      _id: userId,
       username: decoded.username,
     };
 
