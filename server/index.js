@@ -4,10 +4,14 @@ require("dotenv").config();
 
 const connectDB = require("./config/db");
 const commRoutes = require("./routes/commRoutes");
+<<<<<<< HEAD
 const postRoutes = require("./routes/postRoutes");
 const searchRoutes = require("./routes/searchRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
+=======
+const authRoutes = require("./routes/authRoutes");
+>>>>>>> feat/auth-profile
 
 const app = express();
 
@@ -32,10 +36,14 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/communities", commRoutes);
+<<<<<<< HEAD
 app.use("/api/posts", postRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/ai", aiRoutes);
+=======
+app.use("/api/auth", authRoutes);
+>>>>>>> feat/auth-profile
 
 // Connect to MongoDB, then start server
 const PORT = process.env.PORT || 5000;
