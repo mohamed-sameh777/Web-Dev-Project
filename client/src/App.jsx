@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import PostCard from "./components/PostCard";
-import SearchBar from "./components/SearchBar";
+import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import CreateCommunityModal from "./components/CreateCommunityModal";
 import CreatePostPage from "./pages/CreatePostPage";
@@ -10,6 +9,10 @@ import EditPostPage from "./pages/EditPostPage";
 import PostDetail from "./pages/PostDetail";
 import CommunityPage from "./pages/CommunityPage";
 import SearchResultsPage from "./pages/SearchResultsPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import ProfilePage from "./pages/ProfilePage";
+import { useAuth } from "./context/AuthContext";
 import { getPosts } from "./services/postService";
 import "./App.css";
 
@@ -65,7 +68,7 @@ export default function App() {
   const [showCommunityModal, setShowCommunityModal] = useState(false);
   const [communityRefreshKey, setCommunityRefreshKey] = useState(0);
 
-  const storedUser = (() => {
+ /* const storedUser = (() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "null");
     } catch {
@@ -75,7 +78,10 @@ export default function App() {
 
   const currentUser = previewMode
     ? DEMO_USERS[role]
-    : storedUser || DEMO_USERS[role];
+    : storedUser || DEMO_USERS[role];*/
+
+  const { user: authUser } = useAuth();
+  const currentUser = previewMode ? DEMO_USERS[role] : authUser;
 
   const handleCommunitiesChanged = useCallback(() => {
     setCommunityRefreshKey((previous) => previous + 1);
@@ -148,6 +154,11 @@ export default function App() {
   const handleDelete = useCallback((postId) => {
     setPosts((prev) => prev.filter((item) => item._id !== postId));
   }, []);
+  const handlePostCreated = useCallback((createdPost) => {
+    if (!createdPost?._id) return;
+    setPosts((prev) => [createdPost, ...prev]);
+  }, []);
+  
 
   const renderFeed = (postList) => (
     <div className="feed-shell">
@@ -188,44 +199,12 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <header className="app-header">
-        <div className="app-header__inner">
-          <Link to="/" className="app-header__brand">
-            <span className="app-header__logo">r/</span>
-            <span>reddit clone</span>
-          </Link>
 
-          <SearchBar />
-
-          <div className="app-header__right">
-            {previewMode && (
-              <div className="role-switcher" aria-label="Preview user role">
-                {["author", "moderator", "guest"].map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`role-switcher__btn ${
-                      role === key ? "role-switcher__btn--active" : ""
-                    }`}
-                    onClick={() => setRole(key)}
-                  >
-                    {key === "author"
-                      ? "Author (u/student_m3)"
-                      : key === "moderator"
-                      ? "Mod (u/mod_loay)"
-                      : "Guest"}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <Link to="/submit" className="create-post-btn">
-              <Plus size={16} />
-              <span>Create Post</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <Navbar
+        previewMode={previewMode}
+        previewRole={role}
+        onSwitchPreviewRole={setRole}
+      />
 
       <div className="app-layout">
         <Sidebar
@@ -250,6 +229,7 @@ export default function App() {
                   currentUser={currentUser}
                   previewMode={previewMode}
                   onLocalCreate={handleLocalCreate}
+                  onPostCreated={handlePostCreated}
                 />
               }
             />
@@ -287,6 +267,9 @@ export default function App() {
                 />
               }
             />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/u/:username" element={<ProfilePage />} />
           </Routes>
         </main>
       </div>

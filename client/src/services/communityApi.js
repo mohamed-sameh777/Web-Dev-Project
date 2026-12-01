@@ -6,6 +6,13 @@ const communityApi = axios.create({
     }/communities`,
     timeout: 10000,
 });
+communityApi.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 export const getAllCommunities = async (signal) => {
     const response = await communityApi.get("/", { signal });

@@ -7,6 +7,7 @@ const {
   updatePost,
   deletePost,
 } = require("../controllers/postController");
+const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
 
 // TODO(M1 integration): Once Member 1 merges `server/middleware/authMiddleware.js`,
 // import it here and attach it to POST /, PUT /:id, and DELETE /:id.
@@ -158,7 +159,7 @@ const {
  *         description: Database not connected yet
  */
 router.get("/", getAllPosts);
-router.post("/", createPost);
+router.post("/", requireAuth, createPost); //zawedt al requireAuth
 
 /**
  * @swagger
@@ -272,7 +273,7 @@ router.post("/", createPost);
  *         description: Database not connected yet
  */
 router.get("/:id", getPostById);
-router.put("/:id", updatePost);
-router.delete("/:id", deletePost);
+router.put("/:id", requireAuth, updatePost);
+router.delete("/:id", requireAuth, deletePost);
 
 module.exports = router;

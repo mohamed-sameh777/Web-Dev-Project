@@ -7,6 +7,7 @@ const {
   joinCommunity,
   leaveCommunity,
 } = require('../controllers/communityController');
+const { requireAuth } = require('../middleware/authMiddleware');//zawedt dy ll wiring
 
 /**
  * @swagger
@@ -37,7 +38,7 @@ const {
  *         description: Community created
  */
 router.get('/', getAllCommunities);
-router.post('/', createCommunity);
+router.post('/', requireAuth, createCommunity); 
 
 /**
  * @swagger
@@ -79,7 +80,7 @@ router.get('/:name', getCommunityByName);
  *       404:
  *         description: Community not found
  */
-router.post('/:name/join', joinCommunity);
+router.post('/:name/join', requireAuth, joinCommunity);
 
 /**
  * @swagger
@@ -100,6 +101,6 @@ router.post('/:name/join', joinCommunity);
  *       404:
  *         description: Community not found
  */
-router.post('/:name/leave', leaveCommunity);
+router.post('/:name/leave', requireAuth, leaveCommunity);
 
 module.exports = router;

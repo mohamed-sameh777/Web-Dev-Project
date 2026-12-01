@@ -17,6 +17,7 @@ export default function CreatePostPage({
   currentUser = null,
   previewMode = false,
   onLocalCreate = null,
+  onPostCreated = null,
 }) {
   const navigate = useNavigate();
 
@@ -108,6 +109,9 @@ export default function CreatePostPage({
         imageUrl: trimmedImageUrl,
         community: selectedCommunity,
       });
+      if (result?.post && onPostCreated) {
+        onPostCreated(result.post);
+      }
 
       const createdId = result?.post?._id;
       navigate(createdId ? `/posts/${createdId}` : "/");
