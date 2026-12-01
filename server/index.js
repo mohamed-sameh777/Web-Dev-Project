@@ -4,6 +4,7 @@ require("dotenv").config();
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 const commRoutes = require("./routes/commRoutes");
 const postRoutes = require("./routes/postRoutes");
 const searchRoutes = require("./routes/searchRoutes");
@@ -38,6 +39,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/users", userRoutes);
 
 // Connect to MongoDB, then start server
 const PORT = process.env.PORT || 5000;
