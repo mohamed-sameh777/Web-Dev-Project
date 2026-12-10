@@ -80,7 +80,8 @@ export default function App() {
     ? DEMO_USERS[role]
     : storedUser || DEMO_USERS[role];*/
 
-  const { user: authUser } = useAuth();
+  const { user: authUser, token } = useAuth();
+  const communityUserId = token ? authUser?._id ?? authUser?.id : null;
   const currentUser = previewMode ? DEMO_USERS[role] : authUser;
 
   const handleCommunitiesChanged = useCallback(() => {
@@ -210,6 +211,7 @@ export default function App() {
         <Sidebar
           onCreateCommunity={() => setShowCommunityModal(true)}
           refreshKey={communityRefreshKey}
+          userId={communityUserId}
         />
 
         <main className="main-content">
@@ -219,7 +221,11 @@ export default function App() {
             <Route
               path="/r/:name"
               element={
-                <CommunityPage onMembershipChanged={handleCommunitiesChanged} />
+                <CommunityPage
+                  userId={communityUserId}
+                  token={token}
+                  onMembershipChanged={handleCommunitiesChanged}
+                />
               }
             />
             <Route
@@ -278,6 +284,7 @@ export default function App() {
         <CreateCommunityModal
           onClose={() => setShowCommunityModal(false)}
           onCreated={handleCommunitiesChanged}
+          token={token}
         />
       )}
     </BrowserRouter>

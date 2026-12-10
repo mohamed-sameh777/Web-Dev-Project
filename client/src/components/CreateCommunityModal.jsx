@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { createCommunity } from "../services/communityApi";
 import "./CreateCommunityModal.css";
@@ -9,6 +10,7 @@ export default function CreateCommunityModal({
     onCreated,
     token,
 }) {
+    const navigate = useNavigate();
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [error, setError] = useState("");
@@ -32,7 +34,7 @@ export default function CreateCommunityModal({
             return;
         }
 
-        if (!token && !import.meta.env.DEV) {
+        if (!token) {
             setError("Please log in first.");
             return;
         }
@@ -50,6 +52,7 @@ export default function CreateCommunityModal({
 
             onCreated(community);
             onClose();
+            navigate(`/r/${encodeURIComponent(community.name)}`);
 
         } catch (err) {
             setError(

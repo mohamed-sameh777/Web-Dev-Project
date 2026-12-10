@@ -1,4 +1,3 @@
-import { TEST_USER_ID } from "../services/devIdentity";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -17,6 +16,8 @@ import {
 import "./CommunityPage.css";
 
 export default function CommunityPage({
+    userId,
+    token,
     onMembershipChanged,
 }) {
     const { name } = useParams();
@@ -25,6 +26,8 @@ export default function CommunityPage({
         <CommunityDetails
             key={name}
             name={name}
+            userId={userId}
+            token={token}
             onMembershipChanged={onMembershipChanged}
         />
     );
@@ -32,6 +35,8 @@ export default function CommunityPage({
 
 function CommunityDetails({
     name,
+    userId,
+    token,
     onMembershipChanged,
 }) {
     const [community, setCommunity] = useState(null);
@@ -39,8 +44,6 @@ function CommunityDetails({
     const [error, setError] = useState("");
     const [actionError, setActionError] = useState("");
     const [updating, setUpdating] = useState(false);
-
-    const userId = TEST_USER_ID;
 
     // Fetch community details from MongoDB through the API
     useEffect(() => {
@@ -89,21 +92,19 @@ function CommunityDetails({
             )
         );
 
-    // Handle joining and leaving
-    const handleMembership = async () => {
-        if (!userId || updating || !community) return;
+    const canManageMembership = Boolean(userId && token);
+    const cannotLeave = isMember && isModerator;
 
-        // Temporary policy: moderators cannot leave
-        // until moderator transfer/removal is implemented.
-        if (isMember && isModerator) return;
+    const handleMembership = async () => {
+        if (!canManageMembership || updating || !community || cannotLeave) return;
 
         setActionError("");
         setUpdating(true);
 
         try {
             const updatedCommunity = isMember
-                ? await leaveCommunity(community.name)
-                : await joinCommunity(community.name);
+                ? await leaveCommunity(community.name, token)
+                : await joinCommunity(community.name, token);
 
             setCommunity(updatedCommunity);
             onMembershipChanged?.();
@@ -175,15 +176,13 @@ function CommunityDetails({
                         isMember ? "joined" : ""
                     }`}
                     onClick={handleMembership}
-                    disabled={
-                        updating ||
-                        !userId ||
-                        (isMember && isModerator)
-                    }
+                    disabled={updating || !canManageMembership || cannotLeave}
                     title={
-                        isMember && isModerator
-                            ? "Moderators cannot leave yet"
-                            : ""
+                        !canManageMembership
+                            ? "Log in to join this community"
+                            : cannotLeave
+                                ? "Community moderators cannot leave"
+                                : ""
                     }
                 >
                     {updating
@@ -196,12 +195,6 @@ function CommunityDetails({
                 </button>
 
             </header>
-
-            {import.meta.env.DEV && (
-                <p className="community-dev-note">
-                    Local development: using a temporary test user.
-                </p>
-            )}
 
             {actionError && (
                 <p className="community-page-error" role="alert">
