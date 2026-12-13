@@ -43,7 +43,6 @@ async function main() {
   await Promise.all([Vote.syncIndexes(), Post.syncIndexes(), Comment.syncIndexes()]);
   console.log("Connected to throwaway DB 'vote_stress_test'\n");
 
-  // ---- 1. Basic flow ------------------------------------------------------
   console.log("1) Basic up / switch / remove");
   {
     const post = await newPost();
@@ -63,9 +62,7 @@ async function main() {
     const other = await applyVote({ userId: oid(), targetType: "Post", targetId: post._id, value: 1 });
     check("a different user adds on top", other.voteScore === 1);
   }
-
-  // ---- 2. Same user, 100 identical simultaneous upvotes ---------------------
-  console.log("\n2) 100 simultaneous identical upvotes from one user");
+console.log("\n2) 100 simultaneous identical upvotes from one user");
   {
     const post = await newPost();
     const user = oid();
@@ -81,9 +78,7 @@ async function main() {
     check("voteScore is exactly 1", fresh.voteScore === 1, `got ${fresh.voteScore}`);
     check("exactly 1 vote document exists", count === 1, `got ${count}`);
   }
-
-  // ---- 3. Same user, 300 random simultaneous votes --------------------------
-  console.log("\n3) 300 random simultaneous votes (up/down/remove) from ONE user");
+ console.log("\n3) 300 random simultaneous votes (up/down/remove) from ONE user");
   {
     const post = await newPost();
     const user = oid();
