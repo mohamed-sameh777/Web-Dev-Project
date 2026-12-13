@@ -10,7 +10,7 @@ const postRoutes = require("./routes/postRoutes");
 const searchRoutes = require("./routes/searchRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
-
+const voteRoutes = require("./routes/voteRoutes");
 const app = express();
 
 // Middleware
@@ -40,7 +40,7 @@ app.use("/api/search", searchRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/users", userRoutes);
-
+app.use("/api/votes", voteRoutes);
 // Connect to MongoDB, then start server
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {

@@ -17,6 +17,7 @@ const options = {
       },
     ],
     tags: [
+      { name: "Votes", description: "Member 5 — Atomic upvote / downvote / remove vote on posts and comments" },
       { name: "Posts", description: "Member 3 — Create, read, edit, and delete posts" },
       { name: "Search", description: "Member 3 — Search communities, users, and posts" },
       { name: "Communities", description: "Member 2 — Create, browse, join, and leave communities" },
