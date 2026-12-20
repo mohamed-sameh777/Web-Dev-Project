@@ -1,4 +1,4 @@
-import { TEST_USER_ID } from "../services/devIdentity";
+import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -40,7 +40,7 @@ function CommunityDetails({
     const [actionError, setActionError] = useState("");
     const [updating, setUpdating] = useState(false);
 
-    const userId = TEST_USER_ID;
+   
 
     // Fetch community details from MongoDB through the API
     useEffect(() => {
@@ -197,11 +197,7 @@ function CommunityDetails({
 
             </header>
 
-            {import.meta.env.DEV && (
-                <p className="community-dev-note">
-                    Local development: using a temporary test user.
-                </p>
-            )}
+            
 
             {actionError && (
                 <p className="community-page-error" role="alert">

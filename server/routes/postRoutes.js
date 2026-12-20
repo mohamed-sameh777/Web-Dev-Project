@@ -129,7 +129,6 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     requestBody:
  *       required: true
  *       content:
@@ -195,7 +194,6 @@ router.post("/", requireAuth, createPost); //zawedt al requireAuth
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -237,7 +235,6 @@ router.post("/", requireAuth, createPost); //zawedt al requireAuth
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     parameters:
  *       - in: path
  *         name: id

@@ -20,12 +20,6 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-
-  const devUserId = localStorage.getItem("devUserId");
-  if (!token && devUserId) {
-    config.headers["x-user-id"] = devUserId;
-  }
-
   return config;
 });
 
