@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowBigUp,
-  ArrowBigDown,
   MessageSquare,
   Share2,
   Pencil,
@@ -11,6 +9,7 @@ import {
   Check,
 } from "lucide-react";
 import { deletePost } from "../services/postService";
+import VoteButtons from "./VoteButtons";
 import "./PostCard.css";
 
 // Safely extract an ID whether a field is a populated object ({ _id }) or a string
@@ -184,32 +183,15 @@ export default function PostCard({
 
       {/* Bottom Action Bar (Reddit Pill Style) */}
       <footer className="post-card__actions">
-        {/* Member 5 plugs real <VoteButtons /> via renderVoteButtons prop */}
+        {/* Member 5: real voting. A parent can still override via the renderVoteButtons prop. */}
         {renderVoteButtons ? (
           renderVoteButtons(post)
         ) : (
-          <div
-            className="post-card__vote-pill"
-            title="Voting logic owned by Member 5"
-          >
-            <button
-              type="button"
-              className="post-card__vote-btn"
-              aria-label="Upvote (connects to Member 5)"
-              disabled
-            >
-              <ArrowBigUp size={18} />
-            </button>
-            <span className="post-card__vote-score">{post.voteScore ?? 0}</span>
-            <button
-              type="button"
-              className="post-card__vote-btn"
-              aria-label="Downvote (connects to Member 5)"
-              disabled
-            >
-              <ArrowBigDown size={18} />
-            </button>
-          </div>
+          <VoteButtons
+            targetType="post"
+            targetId={post._id}
+            initialScore={post.voteScore ?? 0}
+          />
         )}
 
         {/* Comments Pill (links to Member 6's Post Detail Page) */}

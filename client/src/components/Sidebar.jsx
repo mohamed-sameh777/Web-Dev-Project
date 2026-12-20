@@ -10,20 +10,23 @@ import {
 } from "lucide-react";
 
 import { getAllCommunities } from "../services/communityApi";
-import { TEST_USER_ID } from "../services/devIdentity";
+import { useAuth } from "../context/AuthContext";
 import "./Sidebar.css";
 
 export default function Sidebar({
     onCreateCommunity,
     refreshKey = 0,
 }) {
+      const { user } = useAuth();
+    const userId = user?._id || user?.id || null;
+
     const [communities, setCommunities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [expanded, setExpanded] = useState(true);
     const [discoverExpanded, setDiscoverExpanded] = useState(true);
 
-    const userId = TEST_USER_ID;
+  
 
     useEffect(() => {
         const controller = new AbortController();

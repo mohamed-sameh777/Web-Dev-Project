@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 
 const commentSchema = new mongoose.Schema(
   {
+    voteScore: {
+  type: Number,
+  default: 0,
+},
     post: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Post",

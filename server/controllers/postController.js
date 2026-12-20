@@ -16,20 +16,8 @@ function ensureDbConnected(res) {
   return true;
 }
 
-// Helper: extract the logged-in user's ID.
-// Once Member 1 merges `authMiddleware`, `req.user.id` / `req.user._id` will be set automatically.
-// Until then, `x-user-id` header (or `req.body.author` on create) lets us test locally.
-function getCurrentUserId(req, allowBodyFallback = false) {
-  if (req.user) {
-    return req.user.id || req.user._id;
-  }
-  if (req.headers["x-user-id"]) {
-    return req.headers["x-user-id"];
-  }
-  if (allowBodyFallback && req.body && req.body.author) {
-    return req.body.author;
-  }
-  return null;
+function getCurrentUserId(req) {
+  return req.user?.id || req.user?._id || null;
 }
 
 // Helper: safely populate related documents.
@@ -105,7 +93,7 @@ const createPost = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
 
-    const userId = getCurrentUserId(req, true);
+    const userId = getCurrentUserId(req);
     if (!userId) {
       return res
         .status(401)

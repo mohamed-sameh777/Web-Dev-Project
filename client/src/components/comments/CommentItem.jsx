@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import CommentForm from "./CommentForm";
+import VoteButtons from "../VoteButtons";
 
 const MAX_VISUAL_DEPTH = 5;
 
@@ -189,6 +190,13 @@ function CommentItem({
             {/* Action bar (only for ACTIVE comments) */}
             {isActive && !isEditing && (
               <div className="comment-item__actions">
+                <VoteButtons
+                  targetType="comment"
+                  targetId={comment._id}
+                  initialScore={comment.voteScore ?? 0}
+                  variant="inline"
+                />
+
                 {isLoggedIn && (
                   <button
                     type="button"

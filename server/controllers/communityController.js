@@ -2,11 +2,7 @@ const mongoose = require('mongoose');
 const Community = require('../models/Community');
 
 const resolveUserId = (req) => {
-  const candidate = req.user?.id || req.user?._id || req.body?.userId || req.query?.userId;
-  if (candidate && mongoose.Types.ObjectId.isValid(candidate)) {
-    return candidate;
-  }
-  return new mongoose.Types.ObjectId('656565656565656565656565');
+  return req.user?.id || req.user?._id || null;
 };
 
 exports.getAllCommunities = async (req, res) => {

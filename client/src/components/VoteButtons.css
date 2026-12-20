@@ -1,0 +1,114 @@
+.vote-buttons-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vote-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #0f1a1c;
+}
+
+/* Post style: grey pill, same look as the other action pills on PostCard */
+.vote-buttons--pill {
+  background: #eaedef;
+  border-radius: 999px;
+  padding: 2px 4px;
+}
+
+/* Comment style: no background, tight spacing */
+.vote-buttons--inline {
+  background: transparent;
+  padding: 0;
+  gap: 0;
+  margin-right: 4px;
+}
+
+.vote-buttons__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.vote-buttons--inline .vote-buttons__btn {
+  width: 26px;
+  height: 26px;
+  color: #576f76;
+}
+
+.vote-buttons__btn:active {
+  transform: scale(0.88);
+}
+
+.vote-buttons__btn:focus-visible {
+  outline: 2px solid #0045ac;
+  outline-offset: 1px;
+}
+
+/* Hover colors (orange for up, periwinkle for down) */
+.vote-buttons__btn--up:hover {
+  background: #ffe5db;
+  color: #d93a00;
+}
+
+.vote-buttons__btn--down:hover {
+  background: #e3e8ff;
+  color: #5b6fe0;
+}
+
+/* Active (already voted) state */
+.vote-buttons__btn--up.is-active {
+  color: #d93a00;
+}
+
+.vote-buttons__btn--down.is-active {
+  color: #5b6fe0;
+}
+
+.vote-buttons__score {
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 22px;
+  padding: 0 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.vote-buttons--inline .vote-buttons__score {
+  font-size: 12px;
+  color: #576f76;
+}
+
+/* Pill turns light orange / light blue like Reddit when voted */
+.vote-buttons--pill.vote-buttons--up {
+  background: #ffe5db;
+}
+
+.vote-buttons--pill.vote-buttons--down {
+  background: #e3e8ff;
+}
+
+.vote-buttons--up .vote-buttons__score {
+  color: #d93a00;
+}
+
+.vote-buttons--down .vote-buttons__score {
+  color: #5b6fe0;
+}
+
+.vote-buttons__error {
+  font-size: 12px;
+  color: #d92d20;
+}
