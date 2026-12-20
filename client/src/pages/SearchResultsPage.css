@@ -55,15 +55,9 @@
   background: #0f1a1c;
 }
 
-.search-page__count {
-  font-size: 11px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.search-page__tab:not(.search-page__tab--active) .search-page__count {
-  background: #ffffff;
+.search-page__hint {
+  margin: 0;
+  font-size: 13px;
   color: #576f76;
 }
 

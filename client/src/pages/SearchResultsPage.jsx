@@ -12,152 +12,77 @@ const TABS = [
   { id: "posts", label: "Posts" },
 ];
 
-export default function SearchResultsPage({
-  currentUser = null,
-  onDeletePost = null,
-  previewMode = false,
-  localPosts = [],
-}) {
+export default function SearchResultsPage({ currentUser, onPostsChanged, postsRevision }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").trim();
-  const activeTab = TABS.some((t) => t.id === searchParams.get("type"))
-    ? searchParams.get("type")
-    : "all";
-
-  const [results, setResults] = useState({
-    communities: [],
-    users: [],
-    posts: [],
-    counts: { communities: 0, users: 0, posts: 0 },
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!query) return undefined;
-
-    let cancelled = false;
-
-    async function runSearch() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const data = await searchReddit({ query, type: "all", limit: 25 });
-        if (!cancelled) {
-          setResults({
-            communities: data.communities || [],
-            users: data.users || [],
-            posts: data.posts || [],
-            counts: data.counts || {
-              communities: data.communities?.length || 0,
-              users: data.users?.length || 0,
-              posts: data.posts?.length || 0,
-            },
-          });
-          setLoading(false);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          // If backend/DB isn't reachable in local preview mode, search local demo posts
-          if (previewMode) {
-            const lower = query.toLowerCase();
-            const matchedPosts = localPosts.filter(
-              (p) =>
-                p.title.toLowerCase().includes(lower) ||
-                (p.content || "").toLowerCase().includes(lower)
-            );
-            const seenComms = new Map();
-            const seenUsers = new Map();
-            localPosts.forEach((p) => {
-              if (
-                p.community?.name &&
-                p.community.name.toLowerCase().includes(lower)
-              ) {
-                seenComms.set(p.community.name, {
-                  _id: p.community._id,
-                  name: p.community.name,
-                  description: "Preview community",
-                  memberCount: 1,
-                });
-              }
-              if (
-                p.author?.username &&
-                p.author.username.toLowerCase().includes(lower)
-              ) {
-                seenUsers.set(p.author.username, {
-                  _id: p.author._id,
-                  username: p.author.username,
-                  bio: "Preview member",
-                });
-              }
-            });
-            const comms = Array.from(seenComms.values());
-            const usrs = Array.from(seenUsers.values());
-            setResults({
-              communities: comms,
-              users: usrs,
-              posts: matchedPosts,
-              counts: {
-                communities: comms.length,
-                users: usrs.length,
-                posts: matchedPosts.length,
-              },
-            });
-            setLoading(false);
-            return;
-          }
-
-          setError(
-            err.response?.data?.message ||
-              "Could not complete search. Make sure the backend server is running."
-          );
-          setLoading(false);
-        }
-      }
-    }
-
-    runSearch();
-    return () => {
-      cancelled = true;
-    };
-  }, [query, previewMode, localPosts]);
+  const activeTab = TABS.find((tab) => tab.id === searchParams.get("type"))?.id ?? "all";
 
   const handleTabChange = (tabId) => {
+    if (tabId === activeTab) return;
     const next = new URLSearchParams(searchParams);
-    if (tabId === "all") {
-      next.delete("type");
-    } else {
-      next.set("type", tabId);
-    }
+    if (tabId === "all") next.delete("type");
+    else next.set("type", tabId);
     setSearchParams(next);
   };
 
-  const handlePostDeleted = (postId) => {
-    setResults((prev) => ({
-      ...prev,
-      posts: prev.posts.filter((p) => p._id !== postId),
-      counts: {
-        ...prev.counts,
-        posts: Math.max(0, (prev.counts.posts || 0) - 1),
-      },
-    }));
-    if (onDeletePost) onDeletePost(postId);
-  };
+  return (
+    <SearchResults
+      query={query}
+      activeTab={activeTab}
+      postsRevision={postsRevision}
+      onTabChange={handleTabChange}
+      currentUser={currentUser}
+      onPostsChanged={onPostsChanged}
+    />
+  );
+}
 
+function SearchResults({ query, activeTab, postsRevision, onTabChange, currentUser, onPostsChanged }) {
+  const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const requestKey = JSON.stringify([query, activeTab, postsRevision, retry]);
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+
+    searchReddit({ query, type: activeTab, limit: 25, signal: controller.signal }).then(
+      (data) => {
+        if (!controller.signal.aborted) setResult({ requestKey, data });
+      },
+      (error) => {
+        if (!controller.signal.aborted) {
+          const message = error.response?.data?.message || "Could not complete search.";
+          setResult({ requestKey, message });
+        }
+      },
+    );
+
+    return () => controller.abort();
+  }, [query, activeTab, requestKey]);
+
+  const currentResult = result?.requestKey === requestKey ? result : null;
+  const results = currentResult?.data;
+  const error = currentResult?.message;
+  const loading = Boolean(query && !currentResult);
   const totalCount =
-    (results.counts.communities || 0) +
-    (results.counts.users || 0) +
-    (results.counts.posts || 0);
+    (results?.counts.communities ?? 0) +
+    (results?.counts.users ?? 0) +
+    (results?.counts.posts ?? 0);
+
+  const handleRetry = () => {
+    setResult(null);
+    setRetry((value) => value + 1);
+  };
 
   const showCommunities = activeTab === "all" || activeTab === "communities";
   const showUsers = activeTab === "all" || activeTab === "users";
   const showPosts = activeTab === "all" || activeTab === "posts";
 
   return (
-    <main className="search-page">
+    <section className="search-page" aria-labelledby="search-heading">
       <div className="search-page__header">
-        <h1 className="search-page__title">
+        <h1 id="search-heading" className="search-page__title">
           {query ? (
             <>
               Search results for{" "}
@@ -169,23 +94,20 @@ export default function SearchResultsPage({
         </h1>
 
         {query && (
-          <div className="search-page__tabs" role="tablist">
+          <div className="search-page__tabs" role="group" aria-label="Search categories">
             {TABS.map((tab) => {
-              const count =
-                tab.id === "all" ? totalCount : results.counts[tab.id] || 0;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
+                  aria-pressed={activeTab === tab.id}
                   className={`search-page__tab ${
                     activeTab === tab.id ? "search-page__tab--active" : ""
                   }`}
-                  onClick={() => handleTabChange(tab.id)}
+                  onClick={() => onTabChange(tab.id)}
                 >
                   <span>{tab.label}</span>
-                  <span className="search-page__count">{count}</span>
+
                 </button>
               );
             })}
@@ -202,7 +124,8 @@ export default function SearchResultsPage({
 
       {query && error && (
         <div className="search-page__error" role="alert">
-          {error}
+          <p>{error}</p>
+          <button type="button" onClick={handleRetry}>Retry</button>
         </div>
       )}
 
@@ -210,16 +133,17 @@ export default function SearchResultsPage({
         <div className="search-page__empty">Searching for &ldquo;{query}&rdquo;...</div>
       )}
 
-      {query && !loading && !error && totalCount === 0 && (
+      {results && totalCount === 0 && (
         <div className="search-page__empty">
           <Search size={32} />
-          <h2>Hmm... we couldn&apos;t find any results for &ldquo;{query}&rdquo;</h2>
+          <h2>No matching {activeTab === "all" ? "results" : TABS.find((tab) => tab.id === activeTab).label.toLowerCase()} for &ldquo;{query}&rdquo;</h2>
           <p>Double-check your spelling or try searching for a different keyword.</p>
         </div>
       )}
 
-      {query && !loading && !error && totalCount > 0 && (
+      {results && totalCount > 0 && (
         <div className="search-page__sections">
+          <p className="search-page__hint">Showing up to 25 matches per category.</p>
           {/* Communities Section */}
           {showCommunities && results.communities.length > 0 && (
             <section className="search-section">
@@ -313,22 +237,15 @@ export default function SearchResultsPage({
                     key={post._id}
                     post={post}
                     currentUser={currentUser}
-                    onDelete={handlePostDeleted}
-                    useLocalDelete={previewMode}
+                    onDelete={onPostsChanged}
                   />
                 ))}
               </div>
             </section>
           )}
 
-          {/* Empty state for a specific filtered tab */}
-          {activeTab !== "all" && results[activeTab]?.length === 0 && (
-            <div className="search-page__empty">
-              No matching {activeTab} found for &ldquo;{query}&rdquo;.
-            </div>
-          )}
         </div>
       )}
-    </main>
+    </section>
   );
 }

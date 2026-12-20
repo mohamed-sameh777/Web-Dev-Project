@@ -21,19 +21,20 @@ const getUserProfile = async (req, res) => {
     // Fetch user's posts and comments in parallel
     const [posts, comments] = await Promise.all([
       Post.find({ author: user._id })
+        .active()
         .sort({ createdAt: -1 })
         .populate("author", "username avatar")
-        .populate("community", "name"),
-      Comment.find({ author: user._id })
+        .populate("community", "name creator moderators"),
+      Comment.find({ author: user._id, status: { $in: ["ACTIVE", null] } })
         .sort({ createdAt: -1 })
         .populate("author", "username avatar")
-        .populate("post", "title"),
+        .populate({ path: "post", select: "title", match: { deletedAt: null } }),
     ]);
 
     res.json({
       user,
       posts,
-      comments,
+      comments: comments.filter((comment) => comment.post),
     });
   } catch (error) {
     res.status(500).json({ message: "Server error fetching user profile." });

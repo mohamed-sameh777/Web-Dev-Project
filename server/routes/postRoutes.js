@@ -7,10 +7,7 @@ const {
   updatePost,
   deletePost,
 } = require("../controllers/postController");
-const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
-
-// TODO(M1 integration): Once Member 1 merges `server/middleware/authMiddleware.js`,
-// import it here and attach it to POST /, PUT /:id, and DELETE /:id.
+const { requireAuth } = require("../middleware/authMiddleware");
 
 /**
  * @swagger
@@ -28,18 +25,29 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *           example: What are the best VS Code extensions for MERN?
  *         content:
  *           type: string
+ *           maxLength: 40000
  *           example: Sharing my favorite extensions for React and Node development.
  *         imageUrl:
  *           type: string
  *           example: ""
  *         author:
- *           type: string
- *           description: User ObjectId (or populated User summary with username & avatar)
- *           example: 65f000000000000000000001
+ *           type: object
+ *           nullable: true
+ *           properties:
+ *             _id: { type: string }
+ *             username: { type: string }
+ *             avatar: { type: string }
  *         community:
- *           type: string
- *           description: Community ObjectId (or populated Community summary with name & creator)
- *           example: 65f000000000000000000010
+ *           type: object
+ *           nullable: true
+ *           properties:
+ *             _id: { type: string }
+ *             name: { type: string }
+ *             description: { type: string }
+ *             creator: { type: string }
+ *             moderators:
+ *               type: array
+ *               items: { type: string }
  *         voteScore:
  *           type: integer
  *           example: 14
@@ -52,6 +60,11 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *         updatedAt:
  *           type: string
  *           format: date-time
+ *         editedAt:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Time of the last post edit, if recorded.
  *     CreatePostInput:
  *       type: object
  *       required: [title, community]
@@ -62,6 +75,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *           example: My first Reddit Clone post!
  *         content:
  *           type: string
+ *           maxLength: 40000
  *           example: Testing our Post CRUD API through Swagger UI.
  *         imageUrl:
  *           type: string
@@ -79,6 +93,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *           example: Updated post title
  *         content:
  *           type: string
+ *           maxLength: 40000
  *           example: Updated body text for this post.
  *         imageUrl:
  *           type: string
@@ -104,7 +119,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *         description: Filter posts by author User ObjectId
  *     responses:
  *       200:
- *         description: List of posts sorted newest first
+ *         description: Up to 50 visible posts sorted newest first
  *         content:
  *           application/json:
  *             schema:
@@ -115,7 +130,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *                   items:
  *                     $ref: '#/components/schemas/Post'
  *       400:
- *         description: Invalid author ID
+ *         description: Invalid community filter or author ID
  *         content:
  *           application/json:
  *             schema:
@@ -129,7 +144,6 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     requestBody:
  *       required: true
  *       content:
@@ -150,7 +164,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *                 post:
  *                   $ref: '#/components/schemas/Post'
  *       400:
- *         description: Validation error (empty title, title > 300 chars, invalid URL or user ID)
+ *         description: Invalid request body, post fields, or community identifier
  *       401:
  *         description: Authentication required
  *       404:
@@ -159,7 +173,7 @@ const { requireAuth } = require("../middleware/authMiddleware"); //zawedt dy
  *         description: Database not connected yet
  */
 router.get("/", getAllPosts);
-router.post("/", requireAuth, createPost); //zawedt al requireAuth
+router.post("/", requireAuth, createPost);
 
 /**
  * @swagger
@@ -195,7 +209,6 @@ router.post("/", requireAuth, createPost); //zawedt al requireAuth
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -234,10 +247,10 @@ router.post("/", requireAuth, createPost); //zawedt al requireAuth
  *         description: Database not connected yet
  *   delete:
  *     summary: Delete a post (post author OR community moderator)
+ *     description: Hides the post and its discussion from public reads.
  *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
- *       - devUserId: []
  *     parameters:
  *       - in: path
  *         name: id

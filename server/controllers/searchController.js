@@ -86,6 +86,7 @@ const searchAll = async (req, res) => {
         ? Post.find({
             $or: [{ title: regex }, { content: regex }],
           })
+            .active()
             .populate("community", "name description creator moderators")
             .populate("author", "username avatar")
             .sort({ voteScore: -1, createdAt: -1 })

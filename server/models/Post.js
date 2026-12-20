@@ -56,6 +56,9 @@ const postSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Kept optional so older posts can use the card's legacy edit indicator.
+    editedAt: Date,
+    deletedAt: Date,
   },
   {
     // Automatically creates `createdAt` and `updatedAt` timestamps
@@ -69,5 +72,9 @@ postSchema.index({ voteScore: -1, createdAt: -1 });
 postSchema.index({ community: 1, createdAt: -1 });
 postSchema.index({ community: 1, voteScore: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
+
+postSchema.query.active = function active() {
+  return this.where({ deletedAt: null });
+};
 
 module.exports = mongoose.model("Post", postSchema);

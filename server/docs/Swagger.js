@@ -30,13 +30,6 @@ const options = {
           bearerFormat: "JWT",
           description: "Enter JWT token from Member 1's /api/auth/login",
         },
-        // Temporary dev header to test author/moderator checks before JWT is merged
-        devUserId: {
-          type: "apiKey",
-          in: "header",
-          name: "x-user-id",
-          description: "Temporary MongoDB User ObjectId for local testing before JWT auth",
-        },
       },
       schemas: {
         ErrorResponse: {

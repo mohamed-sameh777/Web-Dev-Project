@@ -1,10 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const returnTo = state?.returnTo;
+  const destination = typeof returnTo === "string" && /^\/(submit|posts\/[a-f\d]{24}\/edit)$/i.test(returnTo)
+    ? returnTo
+    : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +22,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email, password });
-      navigate("/");
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Invalid email or password.");
     } finally {

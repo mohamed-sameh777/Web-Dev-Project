@@ -42,10 +42,9 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-const persistSession = (newToken, newUser) => {
+  const persistSession = (newToken, newUser) => {
     localStorage.setItem("token", newToken);
     localStorage.setItem("user", JSON.stringify(newUser));
-    localStorage.setItem("devUserId", newUser._id || newUser.id);
     setToken(newToken);
     setUser(newUser);
   };
@@ -65,7 +64,6 @@ const persistSession = (newToken, newUser) => {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    localStorage.removeItem("devUserId");
     setToken(null);
     setUser(null);
   };

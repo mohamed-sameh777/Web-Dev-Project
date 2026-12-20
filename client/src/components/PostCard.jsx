@@ -51,7 +51,6 @@ export default function PostCard({
   onDelete = null,
   renderVoteButtons = null,
   isDetail = false,
-  useLocalDelete = false,
 }) {
   const [nowMs] = useState(() => Date.now());
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -86,10 +85,10 @@ export default function PostCard({
   );
   const canDelete = isAuthor || isModerator;
 
-  const isEdited =
-    post.updatedAt &&
-    post.createdAt &&
-    new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 2000;
+  const isEdited = Boolean(post.editedAt) || (
+    post.editedAt === undefined &&
+    Date.parse(post.updatedAt) - Date.parse(post.createdAt) > 2000
+  );
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}/posts/${post._id}`;
@@ -107,9 +106,7 @@ export default function PostCard({
     setDeleteError("");
     setIsDeleting(true);
     try {
-      if (!useLocalDelete) {
-        await deletePost(post._id);
-      }
+      await deletePost(post._id);
       if (onDelete) {
         onDelete(post._id);
       }

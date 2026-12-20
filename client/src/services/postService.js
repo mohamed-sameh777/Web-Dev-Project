@@ -13,31 +13,24 @@ const apiClient = axios.create({
   },
 });
 
-// Automatically attach the logged-in user's JWT token (from Member 1's Auth)
-// or temporary dev user ID header when testing locally before Auth is merged.
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
-  const devUserId = localStorage.getItem("devUserId");
-  if (!token && devUserId) {
-    config.headers["x-user-id"] = devUserId;
-  }
-
   return config;
 });
 
 // GET /api/posts — Fetch recent posts (optional filters: { community, author })
-export async function getPosts(params = {}) {
-  const response = await apiClient.get("/posts", { params });
+export async function getPosts(params = {}, signal) {
+  const response = await apiClient.get("/posts", { params, signal });
   return response.data.posts || [];
 }
 
 // GET /api/posts/:id — Fetch a single post by ID
-export async function getPostById(postId) {
-  const response = await apiClient.get(`/posts/${postId}`);
+export async function getPostById(postId, signal) {
+  const response = await apiClient.get(`/posts/${postId}`, { signal });
   return response.data.post;
 }
 
@@ -57,13 +50,4 @@ export async function updatePost(postId, updates) {
 export async function deletePost(postId) {
   const response = await apiClient.delete(`/posts/${postId}`);
   return response.data;
-}
-
-// GET /api/communities — Load communities for the Create Post dropdown
-export async function getCommunities() {
-  const response = await apiClient.get("/communities");
-  const data = response.data;
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.communities)) return data.communities;
-  return [];
 }
