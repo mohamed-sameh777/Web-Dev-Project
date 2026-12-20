@@ -60,6 +60,7 @@ function CommentSection({
   postId,
   communityCreatorId = null,
   currentUser = null,
+  onCommentAdded,
 }) {
   const [comments, setComments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -112,6 +113,7 @@ function CommentSection({
     });
     setComments((prev) => [created, ...prev]);
     setTotalCount((prev) => prev + 1);
+    onCommentAdded?.();
   };
 
   const handleReply = async (parentCommentId, content) => {
@@ -122,6 +124,7 @@ function CommentSection({
     });
     setComments((prev) => insertReplyInTree(prev, parentCommentId, created));
     setTotalCount((prev) => prev + 1);
+    onCommentAdded?.();
   };
 
   const handleEdit = async (commentId, content) => {

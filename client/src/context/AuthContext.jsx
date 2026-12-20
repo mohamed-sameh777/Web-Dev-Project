@@ -84,7 +84,6 @@ export function AuthProvider({ children }) {
   const persistSession = (newToken, newUser) => {
     localStorage.setItem("token", newToken);
     localStorage.setItem("user", JSON.stringify(newUser));
-
     setToken(newToken);
     setUser(newUser);
   };

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
+const Post = require("../models/Post");
 
 // Helper 1: Extract logged-in user's ID safely regardless of auth middleware shape
 const getUserId = (req) => req.user?._id || req.user?.id;
@@ -50,6 +51,9 @@ const getCommentsByPost = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(postId)) {
       return res.status(400).json({ message: "Invalid post ID" });
     }
+    if (!(await Post.exists({ _id: postId }).active())) {
+      return res.status(404).json({ message: "Post not found" });
+    }
 
     const commentsQuery = Comment.find({ post: postId }).sort({ createdAt: 1 });
     if (mongoose.models.User) {
@@ -88,13 +92,8 @@ const createComment = async (req, res) => {
         .json({ message: "Comment content cannot be empty" });
     }
 
-    // If Post model is registered, verify the post exists
-    const Post = mongoose.models.Post;
-    if (Post) {
-      const postExists = await Post.exists({ _id: postId });
-      if (!postExists) {
-        return res.status(404).json({ message: "Post not found" });
-      }
+    if (!(await Post.exists({ _id: postId }).active())) {
+      return res.status(404).json({ message: "Post not found" });
     }
 
     // If replying to a comment, verify parent exists and belongs to the same post
@@ -120,13 +119,11 @@ const createComment = async (req, res) => {
       content: content.trim(),
     });
 
-    if (Post) {
-      await Post.updateOne(
-        { _id: postId },
-        { $inc: { commentCount: 1 } },
-        { timestamps: false }
-      );
-    }
+    await Post.updateOne(
+      { _id: postId },
+      { $inc: { commentCount: 1 } },
+      { timestamps: false }
+    ).active();
 
     if (mongoose.models.User) {
       await newComment.populate("author", "username avatar");
@@ -165,6 +162,9 @@ const updateComment = async (req, res) => {
     const comment = await Comment.findById(id);
     if (!comment) {
       return res.status(404).json({ message: "Comment not found" });
+    }
+    if (!(await Post.exists({ _id: comment.post }).active())) {
+      return res.status(404).json({ message: "Post not found" });
     }
     if (comment.status !== "ACTIVE") {
       return res
@@ -206,19 +206,16 @@ const deleteComment = async (req, res) => {
     }
 
     // Build query and trace Comment -> Post -> Community (creator & moderators)
-    const query = Comment.findById(id);
-    if (mongoose.models.Post) {
-      query.populate({
-        path: "post",
-        select: "community",
-        populate: { path: "community", select: "creator moderators" },
-      });
-    }
-
-    const comment = await query;
+    const comment = await Comment.findById(id).populate({
+      path: "post",
+      select: "community",
+      match: { deletedAt: null },
+      populate: { path: "community", select: "creator moderators" },
+    });
     if (!comment) {
       return res.status(404).json({ message: "Comment not found" });
     }
+    if (!comment.post) return res.status(404).json({ message: "Post not found" });
     if (comment.status !== "ACTIVE") {
       return res
         .status(400)

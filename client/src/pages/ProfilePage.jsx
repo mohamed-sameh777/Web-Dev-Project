@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { getUserProfile, updateUserProfile } from "../services/userService";
 import PostCard from "../components/PostCard";
 
-export default function ProfilePage() {
+export default function ProfilePage({ onPostsChanged, postsRevision }) {
   const { username } = useParams();
   const { user: currentUser, updateUser } = useAuth();
 
@@ -13,10 +13,10 @@ export default function ProfilePage() {
   const [posts, setPosts] = useState([]);
   const [comments, setComments] = useState([]);
   const [activeTab, setActiveTab] = useState("posts");
-  const [loadedUsername, setLoadedUsername] = useState(null);
+  const [loaded, setLoaded] = useState(null);
   const [error, setError] = useState("");
 
-  const loading = loadedUsername !== username;
+  const loading = loaded?.username !== username || loaded?.postsRevision !== postsRevision;
 
   // Edit Profile modal state
   const [isEditing, setIsEditing] = useState(false);
@@ -47,13 +47,13 @@ export default function ProfilePage() {
         setError(err.response?.data?.message || "User not found.");
       })
       .finally(() => {
-        if (isMounted) setLoadedUsername(username);
+        if (isMounted) setLoaded({ username, postsRevision });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [username]);
+  }, [username, postsRevision]);
 
   const openEditModal = () => {
     setBioInput(profile?.bio || "");
@@ -76,10 +76,6 @@ export default function ProfilePage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const handlePostDeleted = (deletedId) => {
-    setPosts((prev) => prev.filter((p) => p._id !== deletedId));
   };
 
   if (loading) {
@@ -232,7 +228,7 @@ export default function ProfilePage() {
                 key={post._id}
                 post={post}
                 currentUser={currentUser}
-                onDelete={handlePostDeleted}
+                onDelete={onPostsChanged}
               />
             ))}
           </div>

@@ -13,6 +13,7 @@ const apiClient = axios.create({
   },
 });
 
+
 // Automatically attach the logged-in user's JWT token (from Member 1's Auth)
 // or temporary dev user ID header when testing locally before Auth is merged.
 apiClient.interceptors.request.use((config) => {
@@ -20,18 +21,19 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
 // GET /api/posts — Fetch recent posts (optional filters: { community, author })
-export async function getPosts(params = {}) {
-  const response = await apiClient.get("/posts", { params });
+export async function getPosts(params = {}, signal) {
+  const response = await apiClient.get("/posts", { params, signal });
   return response.data.posts || [];
 }
 
 // GET /api/posts/:id — Fetch a single post by ID
-export async function getPostById(postId) {
-  const response = await apiClient.get(`/posts/${postId}`);
+export async function getPostById(postId, signal) {
+  const response = await apiClient.get(`/posts/${postId}`, { signal });
   return response.data.post;
 }
 

@@ -1,303 +1,249 @@
 const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Community = require("../models/Community");
-// Register Member 1's User model so .populate("author") always works
 require("../models/User");
 
-// Guard helper: fail fast with a clear message if MongoDB is not connected yet
 function ensureDbConnected(res) {
   if (mongoose.connection.readyState !== 1) {
-    res.status(503).json({
-      message:
-        "Database is not connected yet. Add MONGO_URI to server/.env and connect MongoDB in server/config/db.js.",
-    });
+    res.status(503).json({ message: "The database is unavailable. Please try again." });
     return false;
   }
   return true;
 }
 
 function getCurrentUserId(req) {
-  return req.user?.id || req.user?._id || null;
+  const userId = req.user?.id ?? req.user?._id;
+  return mongoose.isObjectIdOrHexString(userId) ? userId : null;
 }
 
-// Helper: safely populate related documents.
-// `User` is only populated once Member 1 registers the User model in Mongoose.
 function populatePostQuery(query) {
-  let populated = query.populate(
-    "community",
-    "name description creator moderators"
-  );
-  if (mongoose.models.User) {
-    populated = populated.populate("author", "username avatar");
-  }
-  return populated;
+  return query.populate([
+    { path: "community", select: "name description creator moderators" },
+    { path: "author", select: "username avatar" },
+  ]);
 }
 
-// Helper: basic URL check for optional imageUrl field
-function isValidHttpUrl(value) {
-  if (!value) return true;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
+function validatePostFields(body, { creating = false } = {}) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "Send the post fields as a JSON object." };
   }
+
+  const { title, content, imageUrl } = body;
+  const fields = {};
+  if (creating || title !== undefined) {
+    if (typeof title !== "string" || !title.trim()) {
+      return { error: "Post title is required." };
+    }
+    fields.title = title.trim();
+    if (fields.title.length > 300) {
+      return { error: "Post title cannot exceed 300 characters." };
+    }
+  }
+
+  if (content !== undefined) {
+    if (typeof content !== "string") return { error: "Post body must be text." };
+    fields.content = content.trim();
+    if (fields.content.length > 40_000) {
+      return { error: "Post body cannot exceed 40000 characters." };
+    }
+  }
+
+  if (imageUrl !== undefined) {
+    if (typeof imageUrl !== "string") return { error: "Image URL must be text." };
+    fields.imageUrl = imageUrl.trim();
+    if (fields.imageUrl) {
+      try {
+        const { protocol } = new URL(fields.imageUrl);
+        if (protocol !== "http:" && protocol !== "https:") {
+          return { error: "Enter a valid HTTP or HTTPS image URL." };
+        }
+      } catch {
+        return { error: "Enter a valid HTTP or HTTPS image URL." };
+      }
+    }
+  }
+
+  return { fields };
 }
 
-// Helper: resolve a community by either MongoDB ObjectId or community name (e.g. "webdev")
 async function findCommunityByIdOrName(identifier) {
-  if (!identifier) return null;
-  if (mongoose.Types.ObjectId.isValid(identifier)) {
+  if (mongoose.isObjectIdOrHexString(identifier)) {
     const byId = await Community.findById(identifier);
     if (byId) return byId;
   }
-  return Community.findOne({ name: String(identifier).trim().toLowerCase() });
+  return Community.findOne({ name: identifier.toLowerCase() });
 }
 
-// GET /api/posts — List recent posts (optional filters: ?community=...&author=...)
-// Note: Member 4 will build full paginated/sorted Feeds (New/Top + infinite scroll).
 const getAllPosts = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
-
+    const { community, author } = req.query;
     const filter = {};
 
-    if (req.query.community) {
-      const communityDoc = await findCommunityByIdOrName(req.query.community);
+    if (community !== undefined) {
+      if (typeof community !== "string" || !community.trim()) {
+        return res.status(400).json({ message: "Provide a valid community ID or name." });
+      }
+      const communityDoc = await findCommunityByIdOrName(community.trim());
       if (!communityDoc) {
         return res.status(404).json({ message: "Community not found" });
       }
       filter.community = communityDoc._id;
     }
 
-    if (req.query.author) {
-      if (!mongoose.Types.ObjectId.isValid(req.query.author)) {
+    if (author !== undefined) {
+      if (!mongoose.isObjectIdOrHexString(author)) {
         return res.status(400).json({ message: "Invalid author ID" });
       }
-      filter.author = req.query.author;
+      filter.author = author;
     }
 
     const posts = await populatePostQuery(
-      Post.find(filter).sort({ createdAt: -1 }).limit(50)
+      Post.find(filter).active().sort({ createdAt: -1 }).limit(50)
     );
-
-    return res.status(200).json({ posts });
+    return res.json({ posts });
   } catch (error) {
     console.error("getAllPosts error:", error);
     return res.status(500).json({ message: "Failed to fetch posts" });
   }
 };
 
-// POST /api/posts — Create a new post in a community
 const createPost = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
 
     const userId = getCurrentUserId(req);
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ message: "Authentication required. Please log in." });
-    }
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({ message: "Invalid user ID" });
-    }
+    if (!userId) return res.status(401).json({ message: "Authentication required. Please log in." });
 
-    const { title, content = "", imageUrl = "", community } = req.body;
+    const { fields, error: validationError } = validatePostFields(req.body, { creating: true });
+    if (validationError) return res.status(400).json({ message: validationError });
 
-    if (!title || !String(title).trim()) {
-      return res.status(400).json({ message: "Post title is required" });
+    const { community } = req.body;
+    if (typeof community !== "string" || !community.trim()) {
+      return res.status(400).json({ message: "Please select a community for your post." });
     }
-    if (String(title).trim().length > 300) {
-      return res
-        .status(400)
-        .json({ message: "Post title cannot exceed 300 characters" });
-    }
-    if (!community) {
-      return res
-        .status(400)
-        .json({ message: "Please select a community for your post" });
-    }
-    if (!isValidHttpUrl(String(imageUrl).trim())) {
-      return res
-        .status(400)
-        .json({ message: "Image URL must start with http:// or https://" });
-    }
+    const communityDoc = await findCommunityByIdOrName(community.trim());
+    if (!communityDoc) return res.status(404).json({ message: "Community not found" });
 
-    const communityDoc = await findCommunityByIdOrName(community);
-    if (!communityDoc) {
-      return res.status(404).json({ message: "Community not found" });
-    }
-
-    const created = await Post.create({
-      title: String(title).trim(),
-      content: String(content).trim(),
-      imageUrl: String(imageUrl).trim(),
+    const post = await Post.create({
+      ...fields,
       author: userId,
       community: communityDoc._id,
+      editedAt: null,
     });
-
-    const post = await populatePostQuery(Post.findById(created._id));
-
-    return res.status(201).json({
-      message: "Post created successfully",
-      post,
-    });
+    await populatePostQuery(post);
+    return res.status(201).json({ message: "Post created successfully", post });
   } catch (error) {
     if (error.name === "ValidationError") {
-      const firstMsg = Object.values(error.errors)[0]?.message;
-      return res.status(400).json({ message: firstMsg || "Invalid post data" });
+      const firstMessage = Object.values(error.errors)[0]?.message;
+      return res.status(400).json({ message: firstMessage || "Invalid post data" });
     }
     console.error("createPost error:", error);
     return res.status(500).json({ message: "Failed to create post" });
   }
 };
 
-// GET /api/posts/:id — Fetch a single post (used by Edit page & Member 6 Post Detail)
 const getPostById = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
 
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const post = await populatePostQuery(Post.findById(id));
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-
-    return res.status(200).json({ post });
+    const post = await populatePostQuery(Post.findById(id).active());
+    if (!post) return res.status(404).json({ message: "Post not found" });
+    return res.json({ post });
   } catch (error) {
     console.error("getPostById error:", error);
     return res.status(500).json({ message: "Failed to fetch post" });
   }
 };
 
-// PUT /api/posts/:id — Edit an existing post (Author ONLY)
 const updatePost = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
 
     const userId = getCurrentUserId(req);
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ message: "Authentication required. Please log in." });
-    }
+    if (!userId) return res.status(401).json({ message: "Authentication required. Please log in." });
 
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const post = await Post.findById(id);
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
+    const post = await Post.findById(id).active();
+    if (!post) return res.status(404).json({ message: "Post not found" });
+    if (String(post.author) !== String(userId)) {
+      return res.status(403).json({ message: "Only the post author can edit this post." });
     }
 
-    // Ownership validation (Requirement #13: edit only your own posts)
-    if (post.author.toString() !== String(userId)) {
-      return res
-        .status(403)
-        .json({ message: "Forbidden: you can only edit your own posts" });
+    const { fields, error: validationError } = validatePostFields(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+
+    const updates = {};
+    for (const [field, value] of Object.entries(fields)) {
+      if (value !== post[field]) updates[field] = value;
+    }
+    if (Object.keys(updates).length === 0) {
+      await populatePostQuery(post);
+      return res.json({ message: "Post is unchanged", post });
     }
 
-    const { title, content, imageUrl } = req.body;
-
-    if (title !== undefined) {
-      const trimmedTitle = String(title).trim();
-      if (!trimmedTitle) {
-        return res.status(400).json({ message: "Post title cannot be empty" });
-      }
-      if (trimmedTitle.length > 300) {
-        return res
-          .status(400)
-          .json({ message: "Post title cannot exceed 300 characters" });
-      }
-      post.title = trimmedTitle;
+    updates.editedAt = new Date();
+    if (updates.title !== undefined || updates.content !== undefined) {
+      updates.aiSummary = null;
+      updates.aiSummaryUpdatedAt = null;
     }
 
-    if (content !== undefined) {
-      post.content = String(content).trim();
-    }
-
-    if (imageUrl !== undefined) {
-      const trimmedUrl = String(imageUrl).trim();
-      if (!isValidHttpUrl(trimmedUrl)) {
-        return res
-          .status(400)
-          .json({ message: "Image URL must start with http:// or https://" });
-      }
-      post.imageUrl = trimmedUrl;
-    }
-
-    await post.save();
-    const updatedPost = await populatePostQuery(Post.findById(post._id));
-
-    return res.status(200).json({
-      message: "Post updated successfully",
-      post: updatedPost,
-    });
+    const updatedPost = await populatePostQuery(
+      Post.findOneAndUpdate(
+        { _id: id, author: userId },
+        { $set: updates },
+        { new: true, runValidators: true }
+      ).active()
+    );
+    if (!updatedPost) return res.status(404).json({ message: "Post not found" });
+    return res.json({ message: "Post updated successfully", post: updatedPost });
   } catch (error) {
     if (error.name === "ValidationError") {
-      const firstMsg = Object.values(error.errors)[0]?.message;
-      return res.status(400).json({ message: firstMsg || "Invalid post data" });
+      const firstMessage = Object.values(error.errors)[0]?.message;
+      return res.status(400).json({ message: firstMessage || "Invalid post data" });
     }
     console.error("updatePost error:", error);
     return res.status(500).json({ message: "Failed to update post" });
   }
 };
 
-// DELETE /api/posts/:id — Delete a post (Author OR Community Moderator)
 const deletePost = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
 
     const userId = getCurrentUserId(req);
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ message: "Authentication required. Please log in." });
-    }
+    if (!userId) return res.status(401).json({ message: "Authentication required. Please log in." });
 
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const post = await Post.findById(id).populate(
-      "community",
-      "name creator moderators"
-    );
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
+    const post = await Post.findById(id).active().populate("community", "creator moderators");
+    if (!post) return res.status(404).json({ message: "Post not found" });
 
-    // Requirement #13 (Author) & Requirement #14 (Community Creator or Listed Moderator)
-    const isAuthor = post.author.toString() === String(userId);
-    const isCreator =
-      post.community &&
-      post.community.creator &&
-      post.community.creator.toString() === String(userId);
-    const isListedMod =
-      Array.isArray(post.community?.moderators) &&
-      post.community.moderators.some(
-        (modId) => modId.toString() === String(userId)
-      );
-    const isModerator = Boolean(isCreator || isListedMod);
-
+    const isAuthor = String(post.author) === String(userId);
+    const isModerator =
+      String(post.community?.creator) === String(userId) ||
+      (post.community?.moderators ?? []).some((moderatorId) => String(moderatorId) === String(userId));
     if (!isAuthor && !isModerator) {
-      return res.status(403).json({
-        message:
-          "Forbidden: only the post author or community moderator can delete this post",
-      });
+      return res.status(403).json({ message: "Only the post author or a community moderator can delete this post." });
     }
 
-    await Post.findByIdAndDelete(id);
+    // Keep the post ID valid for existing comments, while hiding the post and thread.
+    const result = await Post.updateOne({ _id: id }, { $set: { deletedAt: new Date() } }).active();
+    if (!result.matchedCount) return res.status(404).json({ message: "Post not found" });
 
-    return res.status(200).json({
+    return res.json({
       message: "Post deleted successfully",
       postId: id,
       deletedBy: isAuthor ? "author" : "moderator",
@@ -308,10 +254,4 @@ const deletePost = async (req, res) => {
   }
 };
 
-module.exports = {
-  getAllPosts,
-  createPost,
-  getPostById,
-  updatePost,
-  deletePost,
-};
+module.exports = { getAllPosts, createPost, getPostById, updatePost, deletePost };

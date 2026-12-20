@@ -23,6 +23,8 @@ const router = express.Router();
  *         description: Authentication required
  *       404:
  *         description: Post not found
+ *       409:
+ *         description: The post changed while the summary was being generated
  */
 router.post("/summarize/:postId", requireAuth, summarizePost);
 

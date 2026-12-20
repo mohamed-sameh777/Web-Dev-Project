@@ -11,8 +11,9 @@ const searchClient = axios.create({
 });
 
 // GET /api/search?q=<query>&type=all|communities|users|posts&limit=10
-export async function searchReddit({ query, type = "all", limit = 10 }) {
+export async function searchReddit({ query, type = "all", limit = 10, signal }) {
   const response = await searchClient.get("/search", {
+    signal,
     params: {
       q: query,
       type,
