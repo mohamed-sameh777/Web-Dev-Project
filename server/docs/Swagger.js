@@ -17,27 +17,25 @@ const options = {
       },
     ],
     tags: [
-      { name: "Posts", description: "Member 3 — Create, read, edit, and delete posts" },
-      { name: "Search", description: "Member 3 — Search communities, users, and posts" },
-      { name: "Communities", description: "Member 2 — Create, browse, join, and leave communities" },
+      { name: "Auth", description: "Register, login, and authentication" },
+      { name: "Users", description: "User profiles and profile management" },
+      { name: "Votes", description: "Upvote, downvote, and remove votes" },
+      { name: "Posts", description: "Create, read, edit, and delete posts" },
+      { name: "Search", description: "Search communities, users, and posts" },
+      { name: "Communities", description: "Create, browse, join, and leave communities" },
+      { name: "Comments", description: "Create, edit, and delete comments" },
     ],
     components: {
       securitySchemes: {
-        // Member 1's JWT Bearer token auth (paste token via Authorize button)
         bearerAuth: {
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
-          description: "Enter JWT token from Member 1's /api/auth/login",
-        },
-        // Temporary dev header to test author/moderator checks before JWT is merged
-        devUserId: {
-          type: "apiKey",
-          in: "header",
-          name: "x-user-id",
-          description: "Temporary MongoDB User ObjectId for local testing before JWT auth",
+          description:
+            "Enter the JWT token received from login or register.",
         },
       },
+       
       schemas: {
         ErrorResponse: {
           type: "object",

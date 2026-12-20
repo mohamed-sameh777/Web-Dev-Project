@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, } from "react-router-dom";
 import PostCard from "./components/PostCard";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
@@ -59,6 +59,30 @@ const INITIAL_DEMO_POSTS = [
     updatedAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
   },
 ];
+
+
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <div>Checking authentication...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  return children;
+}
+
 
 export default function App() {
   const [role, setRole] = useState("author");
@@ -228,29 +252,33 @@ export default function App() {
                 />
               }
             />
-            <Route
+           <Route
               path="/submit"
               element={
-                <CreatePostPage
-                  currentUser={currentUser}
-                  previewMode={previewMode}
-                  onLocalCreate={handleLocalCreate}
-                  onPostCreated={handlePostCreated}
-                />
-              }
-            />
+              <ProtectedRoute>
+              <CreatePostPage
+                 currentUser={currentUser}
+                 previewMode={previewMode}
+                 onLocalCreate={handleLocalCreate}
+                onPostCreated={handlePostCreated}
+               />
+             </ProtectedRoute>
+            }
+         />
             <Route
-              path="/posts/:id/edit"
-              element={
-                <EditPostPage
-                  currentUser={currentUser}
-                  previewMode={previewMode}
-                  findLocalPost={findLocalPost}
-                  onLocalUpdate={handleLocalUpdate}
-                  onLocalDelete={handleDelete}
-                />
-              }
-            />
+            path="/posts/:id/edit"
+            element={
+             <ProtectedRoute>
+             <EditPostPage
+                 currentUser={currentUser}
+                 previewMode={previewMode}
+                 findLocalPost={findLocalPost}
+                 onLocalUpdate={handleLocalUpdate}
+                 onLocalDelete={handleDelete}
+               />
+            </ProtectedRoute>
+            }
+         />
             <Route
               path="/posts/:id"
               element={
