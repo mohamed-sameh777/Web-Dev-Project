@@ -12,6 +12,7 @@ import PostFeed from "./components/PostFeed";
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import CreateCommunityModal from "./components/CreateCommunityModal";
+import ChatDrawer from "./components/chat/ChatDrawer";
 import CreatePostPage from "./pages/CreatePostPage";
 import EditPostPage from "./pages/EditPostPage";
 import PostDetail from "./pages/PostDetail";
@@ -22,6 +23,7 @@ import RegisterPage from "./pages/RegisterPage";
 import ProfilePage from "./pages/ProfilePage";
 
 import { useAuth } from "./context/AuthContext";
+import { ChatProvider } from "./context/ChatContext";
 import "./App.css";
 
 // Protect routes that require authentication
@@ -246,6 +248,9 @@ function AppContent() {
                     token={token}
                 />
             )}
+
+            {/* Global floating Live Chat Drawer */}
+            <ChatDrawer />
         </>
     );
 }
@@ -253,8 +258,10 @@ function AppContent() {
 // App entry point
 export default function App() {
     return (
-        <BrowserRouter>
-            <AppContent />
-        </BrowserRouter>
+        <ChatProvider>
+            <BrowserRouter>
+                <AppContent />
+            </BrowserRouter>
+        </ChatProvider>
     );
 }

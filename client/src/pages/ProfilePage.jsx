@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Calendar, Edit3, MessageSquare, FileText, X } from "lucide-react";
+import { Calendar, Edit3, MessageCircle, MessageSquare, FileText, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useChat } from "../context/ChatContext";
 import { getUserProfile, updateUserProfile } from "../services/userService";
 import PostCard from "../components/PostCard";
 
 export default function ProfilePage({ onPostsChanged, postsRevision }) {
   const { username } = useParams();
   const { user: currentUser, updateUser } = useAuth();
+  const { openChatWithUser } = useChat();
 
   const [profile, setProfile] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -161,6 +163,29 @@ export default function ProfilePage({ onPostsChanged, postsRevision }) {
             >
               <Edit3 size={14} />
               Edit Profile
+            </button>
+          )}
+
+          {currentUser && !isOwner && (
+            <button
+              type="button"
+              onClick={() => openChatWithUser(profile._id)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 16px",
+                borderRadius: 999,
+                border: "none",
+                background: "#ff4500",
+                color: "#fff",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <MessageCircle size={14} />
+              Chat
             </button>
           )}
         </div>

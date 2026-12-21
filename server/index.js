@@ -13,6 +13,7 @@ const searchRoutes = require("./routes/searchRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const voteRoutes = require("./routes/voteRoutes");
+const chatRoutes = require("./routes/chatRoutes");
 const app = express();
 
 // Middleware
@@ -22,8 +23,9 @@ app.use(express.json());
 // Create HTTP server using Express
 const httpServer = http.createServer(app);
 
-// Initialize Socket.io
+// Initialize Socket.io and expose `io` on Express so REST controllers can emit events
 const io = initializeSocket(httpServer);
+app.set("io", io);
 
 
 // Swagger API Docs
@@ -50,6 +52,7 @@ app.use("/api/comments", commentRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/votes", voteRoutes);
+app.use("/api/chat", chatRoutes);
 // Connect to MongoDB, then start server
 const PORT = process.env.PORT || 5000;
 connectDB()

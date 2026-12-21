@@ -1,4 +1,3 @@
-
 import { io } from "socket.io-client";
 
 const SOCKET_URL =
@@ -6,13 +5,31 @@ const SOCKET_URL =
 
 let socket = null;
 
+// Subscribers notified whenever the active socket instance connects or disconnects
+const listeners = new Set();
+
+const notifySocketChange = () => {
+  for (const listener of listeners) {
+    listener(socket);
+  }
+};
+
+export const onSocketChange = (listener) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
 export const connectSocket = (token) => {
   if (!token) return null;
 
-  // Reuse existing connection
-  if (socket?.connected) return socket;
+  // Reuse existing connection if already connected with the same token
+  if (socket?.connected && socket.auth?.token === token) {
+    return socket;
+  }
 
-  // Remove old connection if token changed
+  // Tear down any previous socket before opening a fresh authenticated one
   if (socket) {
     socket.disconnect();
   }
@@ -32,6 +49,7 @@ export const connectSocket = (token) => {
     console.error("Socket connection error:", error.message);
   });
 
+  notifySocketChange();
   return socket;
 };
 
@@ -39,6 +57,7 @@ export const disconnectSocket = () => {
   if (socket) {
     socket.disconnect();
     socket = null;
+    notifySocketChange();
   }
 };
 

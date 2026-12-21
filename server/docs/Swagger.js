@@ -24,6 +24,8 @@ const options = {
       { name: "Search", description: "Search communities, users, and posts" },
       { name: "Communities", description: "Create, browse, join, and leave communities" },
       { name: "Comments", description: "Create, edit, and delete comments" },
+      { name: "AI", description: "Generative AI post summarization with caching" },
+      { name: "Chat", description: "Direct 1-on-1 messaging and conversation history" },
     ],
     components: {
       securitySchemes: {
