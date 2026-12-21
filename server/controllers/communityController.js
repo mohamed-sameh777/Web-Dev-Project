@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 const Community = require('../models/Community');
 
 const resolveUserId = (req) => {
-  return req.user?.id || req.user?._id || null;
+  const candidate = req.user?.id || req.user?._id;
+  return mongoose.isObjectIdOrHexString(candidate) ? candidate : null;
 };
 
 exports.getAllCommunities = async (req, res) => {
@@ -31,6 +32,11 @@ exports.getCommunityByName = async (req, res) => {
 
 exports.createCommunity = async (req, res) => {
   try {
+    const creatorId = resolveUserId(req);
+    if (!creatorId) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
     const { name, description } = req.body ?? {};
 
     if (typeof name !== 'string' || !name.trim()) {
@@ -72,8 +78,6 @@ exports.createCommunity = async (req, res) => {
       });
     }
 
-    const creatorId = resolveUserId(req);
-
     const community = await Community.create({
       name: normalizedName,
       description: description?.trim() || undefined,
@@ -106,6 +110,10 @@ exports.createCommunity = async (req, res) => {
 exports.joinCommunity = async (req, res) => {
   try {
     const userId = resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
     const normalizedName = req.params.name.trim().toLowerCase();
 
     const community = await Community.findOneAndUpdate(
@@ -127,15 +135,27 @@ exports.joinCommunity = async (req, res) => {
 exports.leaveCommunity = async (req, res) => {
   try {
     const userId = resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
     const normalizedName = req.params.name.trim().toLowerCase();
 
     const community = await Community.findOneAndUpdate(
-      { name: normalizedName },
+      {
+        name: normalizedName,
+        creator: { $ne: userId },
+        moderators: { $ne: userId },
+      },
       { $pull: { members: userId } },
       { new: true }
     );
 
     if (!community) {
+      if (await Community.exists({ name: normalizedName })) {
+        return res.status(403).json({ message: 'Community moderators cannot leave' });
+      }
+
       return res.status(404).json({ message: 'Community not found' });
     }
 

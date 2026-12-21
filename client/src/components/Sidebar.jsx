@@ -2,31 +2,27 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
-    Home,
+    House,
     TrendingUp,
     Plus,
     ChevronDown,
-    ChevronRight,
+    Compass,
 } from "lucide-react";
 
 import { getAllCommunities } from "../services/communityApi";
-import { useAuth } from "../context/AuthContext";
 import "./Sidebar.css";
 
 export default function Sidebar({
     onCreateCommunity,
     refreshKey = 0,
+    userId,
 }) {
-      const { user } = useAuth();
-    const userId = user?._id || user?.id || null;
-
     const [communities, setCommunities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [expanded, setExpanded] = useState(true);
     const [discoverExpanded, setDiscoverExpanded] = useState(true);
-
-  
+    const [mobileOpen, setMobileOpen] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -71,132 +67,102 @@ export default function Sidebar({
         <NavLink
             key={community._id}
             to={`/r/${encodeURIComponent(community.name)}`}
-            className="sidebar-link"
+            className="sidebar-link sidebar-community-link"
+            title={`r/${community.name}`}
+            onClick={() => setMobileOpen(false)}
         >
-            <span className="community-avatar">r/</span>
+            <span className="community-avatar" aria-hidden="true">
+                {community.name[0].toUpperCase()}
+            </span>
 
-            <span>r/{community.name}</span>
+            <span className="sidebar-community-name">r/{community.name}</span>
         </NavLink>
     );
 
     return (
-        <aside className="community-sidebar">
-
-            <nav className="sidebar-navigation">
-                <NavLink to="/" end className="sidebar-link">
-                    <Home size={20} />
-                    <span>Home</span>
-                </NavLink>
-
-                <NavLink
-                    to="/popular"
-                    className="sidebar-link"
-                >
-                    <TrendingUp size={20} />
-                    <span>Popular</span>
-                </NavLink>
-            </nav>
-
-            <hr className="sidebar-divider" />
-
-            {/* Joined communities */}
-
-            <button
-                type="button"
-                className="sidebar-section-title"
-                onClick={() => setExpanded(!expanded)}
-                aria-expanded={expanded}
-            >
-                <span>YOUR COMMUNITIES</span>
-
-                {expanded ? (
-                    <ChevronDown size={18} />
-                ) : (
-                    <ChevronRight size={18} />
-                )}
-            </button>
-
-            {expanded && (
-                <div className="sidebar-communities">
-
+        <aside className="community-sidebar" aria-label="Sidebar">
+            <div className="sidebar-inner">
+                <nav className="sidebar-navigation" aria-label="Feeds">
+                    <NavLink to="/" end className="sidebar-link">
+                        <House size={19} aria-hidden="true" />
+                        <span>Home</span>
+                    </NavLink>
+                    <NavLink to="/popular" className="sidebar-link">
+                        <TrendingUp size={19} aria-hidden="true" />
+                        <span>Popular</span>
+                    </NavLink>
                     <button
                         type="button"
-                        className="sidebar-link"
-                        onClick={onCreateCommunity}
-                        disabled={!onCreateCommunity}
+                        className="sidebar-link sidebar-mobile-toggle"
+                        aria-expanded={mobileOpen}
+                        aria-controls="sidebar-community-sections"
+                        onClick={() => setMobileOpen((open) => !open)}
                     >
-                        <Plus size={20} />
-                        <span>Create a community</span>
+                        <Compass size={19} aria-hidden="true" />
+                        <span>Communities</span>
                     </button>
+                </nav>
 
-                    {loading && (
-                        <p className="sidebar-message">
-                            Loading communities...
-                        </p>
-                    )}
+                <nav
+                    aria-label="Communities"
+                    id="sidebar-community-sections"
+                    className={`sidebar-community-sections${mobileOpen ? " is-open" : ""}`}
+                >
+                    {loading && <p className="sidebar-message">Loading communities...</p>}
+                    {error && <p className="sidebar-error" role="alert">{error}</p>}
 
-                    {error && (
-                        <p className="sidebar-error" role="alert">
-                            {error}
-                        </p>
-                    )}
+                    <section className="sidebar-section" aria-label="Your communities">
+                        <button
+                            type="button"
+                            className="sidebar-section-title"
+                            aria-expanded={expanded}
+                            aria-controls="sidebar-joined"
+                            onClick={() => setExpanded((open) => !open)}
+                        >
+                            <span>Your communities</span>
+                            <ChevronDown size={16} aria-hidden="true" />
+                        </button>
+                        <div id="sidebar-joined" className="sidebar-communities" hidden={!expanded}>
+                            <button
+                                type="button"
+                                className="sidebar-link sidebar-create-link"
+                                onClick={onCreateCommunity}
+                                disabled={!onCreateCommunity}
+                            >
+                                <Plus size={18} aria-hidden="true" />
+                                <span>Create a community</span>
+                            </button>
+                            {!loading && !error && joinedCommunities.length === 0 && (
+                                <p className="sidebar-message">
+                                    {userId
+                                        ? "You haven't joined any communities yet."
+                                        : "Log in to view your communities."}
+                                </p>
+                            )}
+                            {!error && joinedCommunities.map(renderCommunity)}
+                        </div>
+                    </section>
 
-                    {!loading &&
-                        !error &&
-                        joinedCommunities.length === 0 && (
-                            <p className="sidebar-message">
-                                {userId
-                                    ? "You haven't joined any communities yet."
-                                    : "Log in to view your communities."}
-                            </p>
-                        )}
-
-                    {!error &&
-                        joinedCommunities.map(renderCommunity)}
-
-                </div>
-            )}
-
-            <hr className="sidebar-divider" />
-
-            {/* Discover communities */}
-
-            <button
-                type="button"
-                className="sidebar-section-title"
-                onClick={() =>
-                    setDiscoverExpanded(!discoverExpanded)
-                }
-                aria-expanded={discoverExpanded}
-            >
-                <span>DISCOVER COMMUNITIES</span>
-
-                {discoverExpanded ? (
-                    <ChevronDown size={18} />
-                ) : (
-                    <ChevronRight size={18} />
-                )}
-            </button>
-
-            {discoverExpanded && (
-                <div className="sidebar-communities">
-
-                    {!loading &&
-                        !error &&
-                        discoverCommunities.length === 0 && (
-                            <p className="sidebar-message">
-                                No new communities to discover.
-                            </p>
-                        )}
-
-                    {!error &&
-                        discoverCommunities.map(renderCommunity)}
-
-                </div>
-            )}
-
-            <hr className="sidebar-divider" />
-
+                    <section className="sidebar-section" aria-label="Discover communities">
+                        <button
+                            type="button"
+                            className="sidebar-section-title"
+                            aria-expanded={discoverExpanded}
+                            aria-controls="sidebar-discover"
+                            onClick={() => setDiscoverExpanded((open) => !open)}
+                        >
+                            <span>Discover</span>
+                            <ChevronDown size={16} aria-hidden="true" />
+                        </button>
+                        <div id="sidebar-discover" className="sidebar-communities" hidden={!discoverExpanded}>
+                            {!loading && !error && discoverCommunities.length === 0 && (
+                                <p className="sidebar-message">No new communities to discover.</p>
+                            )}
+                            {!error && discoverCommunities.map(renderCommunity)}
+                        </div>
+                    </section>
+                </nav>
+            </div>
         </aside>
     );
 }

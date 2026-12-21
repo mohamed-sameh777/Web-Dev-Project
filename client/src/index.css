@@ -39,3 +39,9 @@ textarea {
   flex: 1;
   min-width: 0;
 }
+
+@media (max-width: 800px) {
+  .app-layout {
+    flex-direction: column;
+  }
+}

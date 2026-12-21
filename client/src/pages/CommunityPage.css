@@ -201,11 +201,6 @@
     border-radius: 8px;
 }
 
-.community-dev-note {
-    color: #576f76;
-    font-size: 12px;
-}
-
 @media (max-width: 1000px) {
     .community-content-grid {
         grid-template-columns: 1fr;

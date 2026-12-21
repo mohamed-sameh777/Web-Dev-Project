@@ -53,7 +53,11 @@ export default function App() {
       <Navbar />
 
       <div className="app-layout">
-        <Sidebar onCreateCommunity={openCommunityModal} refreshKey={communityRefreshKey} />
+        <Sidebar
+          onCreateCommunity={openCommunityModal}
+          refreshKey={communityRefreshKey}
+          userId={currentUser?._id ?? currentUser?.id}
+        />
 
         <main className="main-content">
           <Routes>
@@ -62,7 +66,11 @@ export default function App() {
             <Route
               path="/r/:name"
               element={
-                <CommunityPage {...feedProps} onMembershipChanged={handleCommunitiesChanged} />
+                <CommunityPage
+                  {...feedProps}
+                  token={token}
+                  onMembershipChanged={handleCommunitiesChanged}
+                />
               }
             />
             <Route

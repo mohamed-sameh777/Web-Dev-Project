@@ -7,7 +7,7 @@ const {
   joinCommunity,
   leaveCommunity,
 } = require('../controllers/communityController');
-const { requireAuth } = require('../middleware/authMiddleware');//zawedt dy ll wiring
+const { requireAuth } = require('../middleware/authMiddleware');
 
 /**
  * @swagger
@@ -21,6 +21,8 @@ const { requireAuth } = require('../middleware/authMiddleware');//zawedt dy ll w
  *   post:
  *     summary: Create a new community
  *     tags: [Communities]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -36,9 +38,15 @@ const { requireAuth } = require('../middleware/authMiddleware');//zawedt dy ll w
  *     responses:
  *       201:
  *         description: Community created
+ *       400:
+ *         description: Invalid community name or description
+ *       401:
+ *         description: Authentication required
+ *       409:
+ *         description: Community name already exists
  */
 router.get('/', getAllCommunities);
-router.post('/', requireAuth, createCommunity); 
+router.post('/', requireAuth, createCommunity);
 
 /**
  * @swagger
@@ -67,6 +75,8 @@ router.get('/:name', getCommunityByName);
  *   post:
  *     summary: Join a community
  *     tags: [Communities]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: name
@@ -77,6 +87,8 @@ router.get('/:name', getCommunityByName);
  *     responses:
  *       200:
  *         description: Joined community
+ *       401:
+ *         description: Authentication required
  *       404:
  *         description: Community not found
  */
@@ -87,7 +99,10 @@ router.post('/:name/join', requireAuth, joinCommunity);
  * /api/communities/{name}/leave:
  *   post:
  *     summary: Leave a community
+ *     description: Community creators and listed moderators cannot leave.
  *     tags: [Communities]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: name
@@ -98,6 +113,10 @@ router.post('/:name/join', requireAuth, joinCommunity);
  *     responses:
  *       200:
  *         description: Left community
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: The user is a community creator or moderator
  *       404:
  *         description: Community not found
  */
