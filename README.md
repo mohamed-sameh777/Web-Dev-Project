@@ -75,6 +75,14 @@ GEMINI_API_KEY=paste_shared_gemini_api_key_here
 
 ---
 
+## Database relationships and local voting
+
+[View the team ERD](docs/ERD.pdf). The diagram shows how a user creates or joins communities, writes posts and replies, and votes on a post or a comment. Each vote targets exactly one item. The database enforces one vote per user, target type and target ID.
+
+Use MongoDB Atlas or a local MongoDB replica set for voting. The vote record and score change commit in the same transaction. A standalone MongoDB server cannot run this transaction.
+
+The feed API still accepts numbered pages. For Load More, send the previous response's `nextCursor` as `cursor` with the same filters and sort. This preserves the position if earlier posts disappear. Refresh Top to see the latest ranking after votes change.
+
 ## Step 5: Setup the Frontend (`client`)
 Go back to the root folder, enter `client/`, and install all React packages:
 ```bash
