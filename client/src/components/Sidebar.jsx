@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
     House,
     Plus,
@@ -19,14 +19,18 @@ export default function Sidebar({
     userId,
     authMode = false,
 }) {
+    const { pathname } = useLocation();
+    const isCommunityRoute = pathname.startsWith("/r/");
+
     const [authMenuOpen, setAuthMenuOpen] = useState(false);
     const [communities, setCommunities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [expanded, setExpanded] = useState(true);
     const [discoverExpanded, setDiscoverExpanded] = useState(true);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [activeSection, setActiveSection] = useState("home");
+    const [communitiesOpen, setCommunitiesOpen] = useState(() =>
+        typeof window === "undefined" ? true : window.innerWidth > 800
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -66,9 +70,11 @@ export default function Sidebar({
         (community) => !isJoined(community)
     );
 
-    // Close menus when navigating
+    // Close mobile/auth menus when navigating
     const closeMenus = () => {
-        setMobileOpen(false);
+        if (typeof window !== "undefined" && window.innerWidth <= 800) {
+            setCommunitiesOpen(false);
+        }
         setAuthMenuOpen(false);
     };
 
@@ -77,12 +83,13 @@ export default function Sidebar({
         <NavLink
             key={community._id}
             to={`/r/${encodeURIComponent(community.name)}`}
-            className="sidebar-link sidebar-community-link"
+            className={({ isActive }) =>
+                `sidebar-link sidebar-community-link ${
+                    isActive ? "is-selected" : ""
+                }`
+            }
             title={`r/${community.name}`}
-            onClick={() => {
-                closeMenus();
-                setActiveSection("communities");
-            }}
+            onClick={closeMenus}
         >
             <span className="community-avatar" aria-hidden="true">
                 {community.name[0].toUpperCase()}
@@ -134,16 +141,9 @@ export default function Sidebar({
                         to="/"
                         end
                         className={({ isActive }) =>
-                            `sidebar-link ${
-                                activeSection === "home" && isActive
-                                    ? "is-selected"
-                                    : ""
-                            }`
+                            `sidebar-link ${isActive ? "is-selected" : ""}`
                         }
-                        onClick={() => {
-                            setActiveSection("home");
-                            closeMenus();
-                        }}
+                        onClick={closeMenus}
                     >
                         <House size={19} aria-hidden="true" />
                         <span>Home</span>
@@ -151,20 +151,31 @@ export default function Sidebar({
 
                     <button
                         type="button"
-                        className={`sidebar-link sidebar-mobile-toggle ${
-                            activeSection === "communities"
-                                ? "is-selected"
-                                : ""
+                        className={`sidebar-link sidebar-communities-toggle ${
+                            isCommunityRoute ? "is-selected" : ""
                         }`}
-                        aria-expanded={mobileOpen}
+                        aria-expanded={communitiesOpen}
                         aria-controls="sidebar-community-sections"
                         onClick={() => {
-                            setActiveSection("communities");
-                            setMobileOpen((open) => !open);
+                            setCommunitiesOpen((open) => {
+                                const next = !open;
+                                if (next && !expanded && !discoverExpanded) {
+                                    setExpanded(true);
+                                    setDiscoverExpanded(true);
+                                }
+                                return next;
+                            });
                         }}
                     >
                         <Compass size={19} aria-hidden="true" />
-                        <span>Communities</span>
+                        <span className="sidebar-communities-toggle__label">
+                            Communities
+                        </span>
+                        <ChevronDown
+                            size={16}
+                            className="sidebar-communities-toggle__chevron"
+                            aria-hidden="true"
+                        />
                     </button>
                 </nav>
 
@@ -172,7 +183,7 @@ export default function Sidebar({
                     aria-label="Communities"
                     id="sidebar-community-sections"
                     className={`sidebar-community-sections${
-                        mobileOpen ? " is-open" : ""
+                        communitiesOpen ? " is-open" : ""
                     }`}
                 >
                     {loading && (

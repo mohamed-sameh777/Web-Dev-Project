@@ -121,8 +121,29 @@
     color: #a42a23;
 }
 
-.sidebar-mobile-toggle {
+.sidebar-communities-toggle {
     display: flex;
+}
+
+.sidebar-communities-toggle__label {
+    flex: 1;
+}
+
+.sidebar-communities-toggle__chevron {
+    color: var(--reddit-muted);
+    transition: transform 0.15s ease;
+}
+
+.sidebar-communities-toggle[aria-expanded="false"] .sidebar-communities-toggle__chevron {
+    transform: rotate(-90deg);
+}
+
+.sidebar-community-sections {
+    display: none;
+}
+
+.sidebar-community-sections.is-open {
+    display: block;
 }
 
 @media (max-width: 800px) {
@@ -152,16 +173,7 @@
         font-size: 13px;
     }
 
-    .sidebar-mobile-toggle {
-        display: flex;
-    }
-
-    .sidebar-community-sections {
-        display: none;
-    }
-
     .sidebar-community-sections.is-open {
-        display: block;
         max-height: 55dvh;
         overflow-y: auto;
     }
@@ -224,6 +236,6 @@
     display: block;
 }
 
-.community-sidebar--auth .sidebar-mobile-toggle {
+.community-sidebar--auth .sidebar-communities-toggle {
     display: none;
 }
