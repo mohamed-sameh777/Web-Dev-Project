@@ -74,6 +74,8 @@ async function findCommunityByIdOrName(identifier) {
   return Community.findOne({ name: identifier.toLowerCase() });
 }
 
+// GET /api/posts — Paginated & sorted feed
+// Optional query params: ?community=<id|name>&author=<id>&sort=new|top&page=1&limit=10
 const getAllPosts = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
@@ -82,7 +84,9 @@ const getAllPosts = async (req, res) => {
 
     if (community !== undefined) {
       if (typeof community !== "string" || !community.trim()) {
-        return res.status(400).json({ message: "Provide a valid community ID or name." });
+        return res
+          .status(400)
+          .json({ message: "Provide a valid community ID or name." });
       }
       const communityDoc = await findCommunityByIdOrName(community.trim());
       if (!communityDoc) {
@@ -98,10 +102,42 @@ const getAllPosts = async (req, res) => {
       filter.author = author;
     }
 
-    const posts = await populatePostQuery(
-      Post.find(filter).active().sort({ createdAt: -1 }).limit(50)
-    );
-    return res.json({ posts });
+    // 1. Sorting: default "new", allow "top" (with _id tie-breaker)
+    const sortParam = String(req.query.sort || "new").toLowerCase();
+    const sortQuery =
+      sortParam === "top"
+        ? { voteScore: -1, createdAt: -1, _id: -1 }
+        : { createdAt: -1, _id: -1 };
+
+    // 2. Pagination: safe defaults (page=1, limit=10) & max cap (50)
+    const parsedPage = parseInt(req.query.page, 10);
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const page = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
+    const limit =
+      Number.isNaN(parsedLimit) || parsedLimit < 1
+        ? 10
+        : Math.min(parsedLimit, 50);
+    const skip = (page - 1) * limit;
+
+    // 3. Run paginated query + total count in parallel (keeping .active() for soft-deletes)
+    const [posts, total] = await Promise.all([
+      populatePostQuery(
+        Post.find(filter).active().sort(sortQuery).skip(skip).limit(limit)
+      ),
+      Post.countDocuments(filter).active(),
+    ]);
+
+    const totalPages = Math.ceil(total / limit) || 1;
+    const hasMore = page < totalPages;
+
+    return res.json({
+      posts,
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore,
+    });
   } catch (error) {
     console.error("getAllPosts error:", error);
     return res.status(500).json({ message: "Failed to fetch posts" });

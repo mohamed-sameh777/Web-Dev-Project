@@ -25,12 +25,27 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// GET /api/posts — Fetch recent posts (optional filters: { community, author })
-export async function getPosts(params = {}, signal) {
+
+// GET /api/posts — Fetch paginated & sorted feed metadata
+// params: { community?, author?, sort?: "new" | "top", page?: number, limit?: number }
+export async function getFeedPage(params = {}, signal) {
   const response = await apiClient.get("/posts", { params, signal });
-  return response.data.posts || [];
+  const data = response.data || {};
+  return {
+    posts: data.posts || [],
+    page: data.page ?? 1,
+    limit: data.limit ?? (params.limit || 10),
+    total: data.total ?? (data.posts?.length || 0),
+    totalPages: data.totalPages ?? 1,
+    hasMore: Boolean(data.hasMore),
+  };
 }
 
+// GET /api/posts — Backwards-compatible helper returning only the posts array
+export async function getPosts(params = {}, signal) {
+  const feed = await getFeedPage(params, signal);
+  return feed.posts;
+}
 // GET /api/posts/:id — Fetch a single post by ID
 export async function getPostById(postId, signal) {
   const response = await apiClient.get(`/posts/${postId}`, { signal });

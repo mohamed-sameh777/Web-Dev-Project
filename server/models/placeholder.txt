@@ -1,1 +1,0 @@
-﻿Mongoose database schemas (User, Community, Post, Comment, Vote). You can delete this placeholder once you add files here.

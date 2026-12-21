@@ -104,7 +104,7 @@ const { requireAuth } = require("../middleware/authMiddleware");
  * @swagger
  * /api/posts:
  *   get:
- *     summary: Get recent posts (optionally filtered by community or author)
+ *     summary: Get paginated & sorted posts (optionally filtered by community or author)
  *     tags: [Posts]
  *     parameters:
  *       - in: query
@@ -117,9 +117,31 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *         schema:
  *           type: string
  *         description: Filter posts by author User ObjectId
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [new, top]
+ *           default: new
+ *         description: Sort posts by newest (new) or highest voteScore (top)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Number of posts per page (max 50)
  *     responses:
  *       200:
- *         description: Up to 50 visible posts sorted newest first
+ *         description: Paginated list of visible posts
  *         content:
  *           application/json:
  *             schema:
@@ -129,6 +151,21 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *                   type: array
  *                   items:
  *                     $ref: '#/components/schemas/Post'
+ *                 page:
+ *                   type: integer
+ *                   example: 1
+ *                 limit:
+ *                   type: integer
+ *                   example: 10
+ *                 total:
+ *                   type: integer
+ *                   example: 25
+ *                 totalPages:
+ *                   type: integer
+ *                   example: 3
+ *                 hasMore:
+ *                   type: boolean
+ *                   example: true
  *       400:
  *         description: Invalid community filter or author ID
  *         content:
