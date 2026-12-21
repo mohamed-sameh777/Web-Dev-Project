@@ -19,7 +19,14 @@ export default function CommunityPage(props) {
     return <CommunityDetails key={name} name={name} {...props} />;
 }
 
-function CommunityDetails({ name, onMembershipChanged, currentUser, postsRevision, onPostsChanged }) {
+function CommunityDetails({
+    name,
+    onMembershipChanged,
+    currentUser,
+    token,
+    postsRevision,
+    onPostsChanged,
+}) {
     const userId = currentUser?._id || currentUser?.id || null;
     const [community, setCommunity] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -74,21 +81,19 @@ function CommunityDetails({ name, onMembershipChanged, currentUser, postsRevisio
             )
         );
 
-    // Handle joining and leaving
-    const handleMembership = async () => {
-        if (!userId || updating || !community) return;
+    const canManageMembership = Boolean(userId && token);
+    const cannotLeave = isMember && isModerator;
 
-        // Temporary policy: moderators cannot leave
-        // until moderator transfer/removal is implemented.
-        if (isMember && isModerator) return;
+    const handleMembership = async () => {
+        if (!canManageMembership || updating || !community || cannotLeave) return;
 
         setActionError("");
         setUpdating(true);
 
         try {
             const updatedCommunity = isMember
-                ? await leaveCommunity(community.name)
-                : await joinCommunity(community.name);
+                ? await leaveCommunity(community.name, token)
+                : await joinCommunity(community.name, token);
 
             setCommunity(updatedCommunity);
             onMembershipChanged?.();
@@ -160,15 +165,13 @@ function CommunityDetails({ name, onMembershipChanged, currentUser, postsRevisio
                         isMember ? "joined" : ""
                     }`}
                     onClick={handleMembership}
-                    disabled={
-                        updating ||
-                        !userId ||
-                        (isMember && isModerator)
-                    }
+                    disabled={updating || !canManageMembership || cannotLeave}
                     title={
-                        isMember && isModerator
-                            ? "Moderators cannot leave yet"
-                            : ""
+                        !canManageMembership
+                            ? "Log in to join this community"
+                            : cannotLeave
+                                ? "Community moderators cannot leave"
+                                : ""
                     }
                 >
                     {updating
