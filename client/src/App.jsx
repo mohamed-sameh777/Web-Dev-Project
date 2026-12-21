@@ -62,7 +62,6 @@ export default function App() {
         <main className="main-content">
           <Routes>
             <Route path="/" element={<PostFeed key="home" {...feedProps} />} />
-            <Route path="/popular" element={<PostFeed key="popular" {...feedProps} initialSort="top" />} />
             <Route
               path="/r/:name"
               element={
