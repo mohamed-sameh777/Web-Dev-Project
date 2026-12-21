@@ -1,0 +1,234 @@
+
+/* =====================================
+   Reddit Style Authentication Pages
+===================================== */
+
+.auth-page {
+  min-height: calc(100vh - 60px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 20px;
+  background: #f6f7f8;
+}
+
+.auth-card {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  width: 100%;
+  max-width: 900px;
+  min-height: 540px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.07);
+}
+
+/* Left promotional panel */
+
+.auth-promo {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 42px 36px;
+  background: linear-gradient(145deg, #ff4500, #ff7043);
+  color: #ffffff;
+}
+
+.auth-promo-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.auth-promo-logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #ff4500;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.auth-promo-message {
+  margin: 55px 0;
+}
+
+.auth-promo-message h1 {
+  max-width: 310px;
+  margin: 0 0 16px;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.auth-promo-message p {
+  max-width: 310px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.auth-promo-bottom {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Right form panel */
+
+.auth-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 45px 55px;
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+}
+
+.auth-heading h2 {
+  margin: 0 0 9px;
+  color: #1c1c1c;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.auth-heading p {
+  margin: 0;
+  color: #7c7c7c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-error {
+  padding: 11px 14px;
+  margin-bottom: 18px;
+  border: 1px solid #fecdca;
+  border-radius: 10px;
+  background: #fff5f4;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #343434;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.auth-field input {
+  width: 100%;
+  height: 47px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  outline: none;
+  background: #f1f3f4;
+  color: #1c1c1c;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.auth-field input::placeholder {
+  color: #92999e;
+}
+
+.auth-field input:focus {
+  border-color: #ff4500;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 69, 0, 0.1);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  background: #ff4500;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #d93b00;
+  transform: translateY(-1px);
+}
+
+.auth-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-switch {
+  margin: 23px 0 0;
+  color: #777777;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-switch a {
+  color: #ff4500;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+  .auth-page {
+    padding: 20px 14px;
+    align-items: flex-start;
+  }
+
+  .auth-card {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    min-height: auto;
+  }
+
+  .auth-promo {
+    padding: 22px 25px;
+  }
+
+  .auth-promo-message {
+    margin: 28px 0 12px;
+  }
+
+  .auth-promo-message h1 {
+    font-size: 24px;
+  }
+
+  .auth-promo-bottom {
+    display: none;
+  }
+
+  .auth-form-panel {
+    padding: 30px 25px;
+  }
+}

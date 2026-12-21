@@ -6,6 +6,8 @@ import {
     Plus,
     ChevronDown,
     Compass,
+    Menu,
+    X,
 } from "lucide-react";
 
 import { getAllCommunities } from "../services/communityApi";
@@ -15,7 +17,9 @@ export default function Sidebar({
     onCreateCommunity,
     refreshKey = 0,
     userId,
+    authMode = false,
 }) {
+    const [authMenuOpen, setAuthMenuOpen] = useState(false);
     const [communities, setCommunities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -62,6 +66,12 @@ export default function Sidebar({
         (community) => !isJoined(community)
     );
 
+    // Close menus when navigating
+    const closeMenus = () => {
+        setMobileOpen(false);
+        setAuthMenuOpen(false);
+    };
+
     // Reusable community link
     const renderCommunity = (community) => (
         <NavLink
@@ -70,7 +80,7 @@ export default function Sidebar({
             className="sidebar-link sidebar-community-link"
             title={`r/${community.name}`}
             onClick={() => {
-                setMobileOpen(false);
+                closeMenus();
                 setActiveSection("communities");
             }}
         >
@@ -85,9 +95,40 @@ export default function Sidebar({
     );
 
     return (
-        <aside className="community-sidebar" aria-label="Sidebar">
-            <div className="sidebar-inner">
+        <aside
+            className={`community-sidebar ${
+                authMode ? "community-sidebar--auth" : ""
+            } ${authMode && authMenuOpen ? "is-open" : ""}`}
+            aria-label="Sidebar"
+        >
+            {/* Toggle button shown on Login and Sign Up pages */}
+            {authMode && (
+                <button
+                    type="button"
+                    className="auth-sidebar-toggle"
+                    onClick={() =>
+                        setAuthMenuOpen((open) => !open)
+                    }
+                    aria-label={
+                        authMenuOpen
+                            ? "Close navigation"
+                            : "Open navigation"
+                    }
+                    aria-expanded={authMenuOpen}
+                    aria-controls="auth-sidebar-content"
+                >
+                    {authMenuOpen ? (
+                        <X size={23} />
+                    ) : (
+                        <Menu size={23} />
+                    )}
+                </button>
+            )}
 
+            <div
+                className="sidebar-inner"
+                id={authMode ? "auth-sidebar-content" : undefined}
+            >
                 <nav className="sidebar-navigation" aria-label="Feeds">
                     <NavLink
                         to="/"
@@ -101,7 +142,7 @@ export default function Sidebar({
                         }
                         onClick={() => {
                             setActiveSection("home");
-                            setMobileOpen(false);
+                            closeMenus();
                         }}
                     >
                         <House size={19} aria-hidden="true" />
@@ -168,15 +209,18 @@ export default function Sidebar({
                             className="sidebar-communities"
                             hidden={!expanded}
                         >
-                            <button
-                                type="button"
-                                className="sidebar-link sidebar-create-link"
-                                onClick={onCreateCommunity}
-                                disabled={!onCreateCommunity}
-                            >
-                                <Plus size={18} aria-hidden="true" />
-                                <span>Create a community</span>
-                            </button>
+                            {/* Only authenticated users can see this button */}
+                            {userId && (
+                                <button
+                                    type="button"
+                                    className="sidebar-link sidebar-create-link"
+                                    onClick={onCreateCommunity}
+                                    disabled={!onCreateCommunity}
+                                >
+                                    <Plus size={18} aria-hidden="true" />
+                                    <span>Create a community</span>
+                                </button>
+                            )}
 
                             {!loading &&
                                 !error &&

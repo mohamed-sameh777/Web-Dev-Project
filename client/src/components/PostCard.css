@@ -255,3 +255,45 @@
   font-size: 13px;
   color: #d92d20;
 }
+
+/* Final Post Card Polish */
+
+.post-card:not(.post-card--detail) {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.post-card:not(.post-card--detail):hover {
+  background: #ffffff;
+  border-color: #d1d5db;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.045);
+}
+
+.post-card:not(.post-card--detail) .post-card__media {
+  max-height: 360px;
+  border-radius: 12px;
+  background: #f8f9fa;
+}
+
+.post-card:not(.post-card--detail) .post-card__image {
+  max-height: 360px;
+  width: 100%;
+  object-fit: contain;
+}
+
+.post-card__title-link {
+  transition: color 0.2s ease;
+}
+
+.post-card__title-link:hover {
+  color: #ff4500;
+}
+
+.post-card__pill-btn {
+  transition: background 0.2s ease,
+              color 0.2s ease;
+}

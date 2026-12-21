@@ -166,3 +166,64 @@
         overflow-y: auto;
     }
 }
+/* Authentication sidebar - collapsed by default */
+
+.community-sidebar--auth {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100;
+    width: 62px;
+    background: #ffffff;
+    border-right: 1px solid #e5e7eb;
+    transition: width 0.25s ease;
+    overflow: hidden;
+}
+
+.community-sidebar--auth.is-open {
+    width: 250px;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.12);
+}
+
+.auth-sidebar-toggle {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 14px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 50%;
+    background: white;
+    color: #222;
+    font-size: 21px;
+    cursor: pointer;
+}
+
+.auth-sidebar-toggle:hover {
+    background: #f4f4f4;
+}
+
+.community-sidebar--auth .sidebar-inner {
+    display: none;
+    position: static;
+    max-height: calc(100vh - 70px);
+    padding: 10px;
+}
+
+.community-sidebar--auth.is-open .sidebar-inner {
+    display: block;
+}
+
+.community-sidebar--auth .sidebar-navigation {
+    display: flex;
+    flex-direction: column;
+}
+
+.community-sidebar--auth .sidebar-community-sections {
+    display: block;
+}
+
+.community-sidebar--auth .sidebar-mobile-toggle {
+    display: none;
+}
