@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
+import "./AuthPages.css";
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const returnTo = state?.returnTo;
-  const destination = typeof returnTo === "string" && /^\/(submit|posts\/[a-f\d]{24}\/edit)$/i.test(returnTo)
-    ? returnTo
-    : "/";
+   const returnTo = state?.returnTo;
+   const destination =
+    typeof returnTo === "string" &&
+    /^\/(submit|posts\/[a-f\d]{24}\/edit)$/i.test(returnTo)
+      ? returnTo
+      : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,80 +22,92 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-    try {
+   try {
       await login({ email, password });
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid email or password.");
+      setError(
+        err.response?.data?.message || "Invalid email or password."
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: 420, margin: "40px auto", background: "#fff", border: "1px solid #e5ebee", borderRadius: 16, padding: 28 }}>
-      <h2 style={{ margin: "0 0 6px", fontSize: 22, color: "#0f1a1c" }}>Log In</h2>
-      <p style={{ margin: "0 0 20px", fontSize: 14, color: "#576f76" }}>
-        Welcome back to Reddit Clone
-      </p>
+    <div className="auth-page">
+      <div className="auth-card">
+        <section className="auth-promo">
+          <div className="auth-promo-brand">
+            <span className="auth-promo-logo">r/</span>
+            <span>reddit clone</span>
+          </div>
 
-      {error && (
-        <div style={{ background: "#fff5f4", border: "1px solid #fecdca", color: "#b42318", borderRadius: 12, padding: "10px 14px", fontSize: 13, marginBottom: 16 }}>
-          {error}
-        </div>
-      )}
+          <div className="auth-promo-message">
+            <h1>Join the most interesting place on the internet.</h1>
+            <p>
+              Discover communities, share your ideas, and
+              connect with people who love what you love.
+            </p>
+          </div>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, fontWeight: 600, color: "#0f1a1c" }}>
-          Email
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            style={{ border: "1px solid #c7d2d9", borderRadius: 12, padding: "11px 14px", fontSize: 14 }}
-          />
-        </label>
+          <div className="auth-promo-bottom">
+            Your community is waiting for you.
+          </div>
+        </section>
 
-        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, fontWeight: 600, color: "#0f1a1c" }}>
-          Password
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            style={{ border: "1px solid #c7d2d9", borderRadius: 12, padding: "11px 14px", fontSize: 14 }}
-          />
-        </label>
+        <section className="auth-form-panel">
+          <div className="auth-heading">
+            <h2>Log In</h2>
+            <p>Welcome back! Enter your details to continue.</p>
+          </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          style={{
-            marginTop: 4,
-            background: "#ff4500",
-            color: "#fff",
-            border: "none",
-            borderRadius: 999,
-            padding: "12px 18px",
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: submitting ? "not-allowed" : "pointer",
-            opacity: submitting ? 0.7 : 1,
-          }}
-        >
-          {submitting ? "Logging in..." : "Log In"}
-        </button>
-      </form>
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
 
-      <p style={{ marginTop: 18, fontSize: 13, color: "#576f76", textAlign: "center" }}>
-        New to Reddit Clone?{" "}
-        <Link to="/register" style={{ color: "#0045ac", fontWeight: 600, textDecoration: "none" }}>
-          Sign Up
-        </Link>
-      </p>
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <label className="auth-field">
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email"
+              />
+            </label>
+
+            <label className="auth-field">
+              Password
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+              />
+            </label>
+
+            <button
+              className="auth-submit"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting ? "Logging in..." : "Log In"}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            New to Reddit Clone?{" "}
+            <Link to="/register">Sign Up</Link>
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

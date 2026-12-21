@@ -1,167 +1,395 @@
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: #ffffff;
-  border-bottom: 1px solid #e5ebee;
-  padding: 10px 20px;
-}
 
-.app-header__inner {
-  max-width: 1040px;
+/* =================================
+   Reddit Home - Three Column Layout
+================================= */
+
+.feed-layout {
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
+  padding: 20px 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 740px) 280px;
+  align-items: start;
+  gap: 24px;
+}
+
+.feed-shell {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Right Sidebar */
+
+.home-right-sidebar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 80px;
 }
 
-.app-header__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  color: #0f1a1c;
-  font-weight: 800;
-  font-size: 19px;
+.right-sidebar-card {
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e5ebee;
+  border-radius: 14px;
 }
 
-.app-header__logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
+.right-sidebar-banner {
+  height: 55px;
+  background: linear-gradient(120deg, #ff4500, #ff8a5b);
+}
+
+.right-sidebar-content {
+  position: relative;
+  padding: 30px 16px 18px;
+}
+
+.right-sidebar-logo {
+  position: absolute;
+  top: -23px;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 4px solid #ffffff;
   border-radius: 50%;
   background: #ff4500;
   color: #ffffff;
+  font-size: 17px;
   font-weight: 800;
-  font-size: 16px;
 }
 
-.app-header__right {
+.right-sidebar-content h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 750;
+  color: #0f1a1c;
+}
+
+.right-sidebar-content p,
+.right-sidebar-about p {
+  margin: 0;
+  color: #576f76;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.right-sidebar-primary-btn {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
-}
-
-.create-post-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 999px;
   background: #ff4500;
   color: #ffffff;
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
-  padding: 8px 16px;
+  transition: background 0.2s ease;
+}
+
+.right-sidebar-primary-btn:hover {
+  background: #dc3b00;
+}
+
+.right-sidebar-about {
+  padding: 18px 16px;
+}
+
+.right-sidebar-about h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.right-sidebar-text-link {
+  display: inline-block;
+  margin-top: 14px;
+  color: #823d49;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.right-sidebar-text-link:hover {
+  text-decoration: underline;
+}
+
+.right-sidebar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 4px 8px;
+  color: #7c8b95;
+  font-size: 11px;
+}
+
+.right-sidebar-footer span {
+  cursor: default;
+}
+
+.right-sidebar-footer p {
+  width: 100%;
+  margin: 4px 0;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .feed-layout {
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 18px;
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 800px) {
+  .feed-layout {
+    display: block;
+    padding: 16px 12px 36px;
+  }
+
+  .home-right-sidebar {
+    display: none;
+  }
+}
+
+/* =================================
+   Clean Reddit UI - Navbar
+================================= */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 10px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.app-header__inner {
+  max-width: 1500px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 24px;
+}
+
+.app-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #1c1c1c;
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.app-header__logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ff4500;
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.app-header__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.create-post-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 17px;
   border-radius: 999px;
+  background: #ff4500;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s ease;
 }
 
 .create-post-btn:hover {
-  background: #e03d00;
+  background: #d93b00;
 }
 
-.feed-shell {
-  max-width: 740px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
-}
+/* =================================
+   Clean Feed Toolbar
+================================= */
 
-.posts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.empty-state {
-  background: #ffffff;
-  border: 1px solid #e5ebee;
-  border-radius: 16px;
-  padding: 36px 20px;
-  text-align: center;
-  color: #576f76;
-}
-
-/*Reddit-Style Feed Sort Toolbar & Load More, noreen edited hena*/
 .feed-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 0 10px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #edeff1;
+  padding: 8px 0 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .feed-sort-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .feed-sort-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 75px;
+  padding: 9px 18px;
   border: none;
-  background: transparent;
-  color: #576f76;
-  font-size: 0.875rem;
-  font-weight: 700;
-  padding: 8px 14px;
   border-radius: 999px;
+  background: #eaedef;
+  color: #576f76;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .feed-sort-btn:hover {
-  background-color: #e5ebee;
-  color: #0f1a1c;
+  background: #dce2e5;
+  color: #1c1c1c;
 }
 
 .feed-sort-btn.is-active {
-  background-color: #dbe4e9;
-  color: #0f1a1c;
+  background: #ff4500;
+  color: #ffffff;
+}
+
+.feed-sort-btn.is-active:hover {
+  background: #dc3b00;
 }
 
 .feed-count {
-  font-size: 0.8rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 12px;
   font-weight: 600;
-  color: #7c8b95;
-  background: #f6f7f8;
-  padding: 4px 10px;
-  border-radius: 999px;
 }
 
-.feed-load-more {
+/* =================================
+   Post Cards
+================================= */
+
+.posts-list {
   display: flex;
-  justify-content: center;
-  padding: 20px 0 12px;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.feed-load-more-btn {
-  appearance: none;
-  border: 1px solid #d7dfe2;
-  background-color: #ffffff;
-  color: #0f1a1c;
-  font-size: 0.875rem;
+.post-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 17px 19px;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.post-card:hover {
+  background: #ffffff;
+  border-color: #d1d5db;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+
+.post-card__title {
+  font-size: 19px;
+  line-height: 1.4;
   font-weight: 700;
-  padding: 10px 24px;
+  margin-bottom: 10px;
+  color: #1c1c1c;
+}
+
+.post-card__content {
+  color: #444444;
+  line-height: 1.65;
+  font-size: 14px;
+}
+
+.post-card__actions {
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.post-card__pill-btn {
+  min-height: 34px;
+  padding: 7px 13px;
   border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  background: #eaedef;
+  color: #333333;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.2s ease;
 }
 
-.feed-load-more-btn:hover:not(:disabled) {
-  background-color: #e5ebee;
-  border-color: #b8c4c9;
+.post-card__pill-btn:hover {
+  background: #dce2e5;
 }
 
-.feed-load-more-btn:active:not(:disabled) {
-  transform: scale(0.98);
+/* =================================
+   Responsive Navbar
+================================= */
+
+@media (max-width: 800px) {
+  .app-header {
+    padding: 10px 12px;
+  }
+
+  .app-header__inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .app-header__brand {
+    font-size: 17px;
+  }
+
+  .app-header__right {
+    gap: 6px;
+  }
+
+  .feed-sort-btn {
+    min-width: 65px;
+    padding: 8px 14px;
+  }
 }
 
-.feed-load-more-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.app-layout--auth {
+  display: block;
+  width: 100%;
+  min-height: calc(100vh - 60px);
+}
+
+.main-content--auth {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
