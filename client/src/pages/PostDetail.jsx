@@ -67,8 +67,12 @@ function PostDetail({
     );
   };
 
-  const communityCreatorId =
-    post?.community?.creator?._id || post?.community?.creator || null;
+  const userId = currentUser?._id || currentUser?.id;
+  const community = post?.community;
+  const isCommunityMod = Boolean(userId) &&
+    [community?.creator, ...(community?.moderators ?? [])].some(
+      (member) => (member?._id ?? member) === userId
+    );
 
   return (
     <section className="post-detail">
@@ -106,7 +110,7 @@ function PostDetail({
             <AISummary postId={post._id} />
             <CommentSection
               postId={post._id}
-              communityCreatorId={communityCreatorId}
+              isCommunityMod={isCommunityMod}
               currentUser={currentUser}
               onCommentAdded={handleCommentAdded}
             />
