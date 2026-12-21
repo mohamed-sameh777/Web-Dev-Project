@@ -191,6 +191,8 @@ Use the production domains assigned to your services. Replace the example hosts 
 2. In Vercel, set `VITE_API_URL=https://example-api.onrender.com/api` for HTTP requests and `VITE_SERVER_URL=https://example-api.onrender.com` for Socket.IO. Rebuild after changing either value. Anyone can read client-side Vite variables.
 3. Set `CLIENT_URL=https://example-site.vercel.app` on Render to the actual frontend origin and redeploy the backend. Repeat the checks above using the production URLs.
 
+For file uploads, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in local `server/.env` and in the deployed backend's environment. Posts and avatars accept JPG, PNG and WebP files up to 5 MB. Text posts and image URLs work without Cloudinary. Verify one new post image, one replacement image and one avatar upload before sharing the deployment.
+
 ## Troubleshooting Common Beginner Errors
 - **`'npm' is not recognized`:** Node.js wasn't installed properly, or you need to close and reopen VS Code / Git Bash after installing it.
 - **`fatal: not a git repository`:** You are in the wrong folder! Run `cd Web-Dev-Project` first.

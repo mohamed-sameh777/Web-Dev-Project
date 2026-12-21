@@ -7,7 +7,7 @@ const {
 } = require("../controllers/userController");
 
 const { requireAuth } = require("../middleware/authMiddleware");
-
+const receiveImage = require("../middleware/upload");
 /**
  * @swagger
  * /api/users/{username}:
@@ -102,6 +102,18 @@ router.get("/:username", getUserProfile);
  *                 type: string
  *                 example: https://example.com/avatar.png
  *             minProperties: 1
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [avatar]
+ *             properties:
+ *               bio:
+ *                 type: string
+ *                 maxLength: 200
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *                 description: A JPG, PNG or WebP file up to 5 MB.
  *     responses:
  *       200:
  *         description: Profile updated successfully
@@ -147,7 +159,17 @@ router.get("/:username", getUserProfile);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
+ *       413:
+ *         description: Image exceeds 5 MB
+ *       502:
+ *         description: Image storage could not complete the upload
+ *       503:
+ *         description: Image storage is not configured
  */
-router.patch("/profile", requireAuth, updateUserProfile);
-
+router.patch(
+  "/profile",
+  requireAuth,
+  receiveImage("avatar"),
+  updateUserProfile
+);
 module.exports = router;

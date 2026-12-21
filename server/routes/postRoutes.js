@@ -8,7 +8,7 @@ const {
   deletePost,
 } = require("../controllers/postController");
 const { requireAuth } = require("../middleware/authMiddleware");
-
+const receiveImage = require("../middleware/upload");
 /**
  * @swagger
  * components:
@@ -196,6 +196,24 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/CreatePostInput'
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [title, community, image]
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 maxLength: 300
+ *               content:
+ *                 type: string
+ *                 maxLength: 40000
+ *               community:
+ *                 type: string
+ *                 description: Community ID or name.
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: A JPG, PNG or WebP file up to 5 MB.
  *     responses:
  *       201:
  *         description: Post created successfully
@@ -215,11 +233,15 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *         description: Authentication required
  *       404:
  *         description: Target community not found
+ *       413:
+ *         description: Image exceeds 5 MB
+ *       502:
+ *         description: Image storage could not complete the upload
  *       503:
- *         description: Database not connected yet
+ *         description: Database unavailable or image storage is not configured
  */
 router.get("/", getAllPosts);
-router.post("/", requireAuth, createPost);
+router.post("/", requireAuth, receiveImage("image"), createPost);
 
 /**
  * @swagger
@@ -268,6 +290,21 @@ router.post("/", requireAuth, createPost);
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/UpdatePostInput'
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [image]
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 maxLength: 300
+ *               content:
+ *                 type: string
+ *                 maxLength: 40000
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: A JPG, PNG or WebP file up to 5 MB.
  *     responses:
  *       200:
  *         description: Post updated successfully
@@ -289,8 +326,12 @@ router.post("/", requireAuth, createPost);
  *         description: Forbidden — only the post author can edit this post
  *       404:
  *         description: Post not found
+ *       413:
+ *         description: Image exceeds 5 MB
+ *       502:
+ *         description: Image storage could not complete the upload
  *       503:
- *         description: Database not connected yet
+ *         description: Database unavailable or image storage is not configured
  *   delete:
  *     summary: Delete a post (post author OR community moderator)
  *     description: Hides the post and its discussion from public reads.
@@ -332,7 +373,7 @@ router.post("/", requireAuth, createPost);
  *         description: Database not connected yet
  */
 router.get("/:id", getPostById);
-router.put("/:id", requireAuth, updatePost);
+router.put("/:id", requireAuth, receiveImage("image"), updatePost);
 router.delete("/:id", requireAuth, deletePost);
 
 module.exports = router;
