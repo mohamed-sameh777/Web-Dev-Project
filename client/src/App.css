@@ -150,7 +150,7 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   .feed-layout {
     display: block;
     padding: 16px 12px 36px;
@@ -213,6 +213,12 @@
   align-items: center;
   gap: 10px;
   white-space: nowrap;
+}
+
+.app-header__username {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .create-post-btn {
@@ -357,7 +363,7 @@
    Responsive Navbar
 ================================= */
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   .app-header {
     padding: 10px 12px;
   }
@@ -365,6 +371,12 @@
   .app-header__inner {
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .app-header__inner .search-bar {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
   }
 
   .app-header__brand {
@@ -378,6 +390,35 @@
   .feed-sort-btn {
     min-width: 65px;
     padding: 8px 14px;
+  }
+}
+
+/* Keep the sticky community list below the two-row header on tablets. */
+@media (min-width: 801px) and (max-width: 1000px) {
+  .community-sidebar:not(.community-sidebar--auth) .sidebar-inner {
+    top: 112px;
+    max-height: calc(100dvh - 112px);
+  }
+}
+
+@media (max-width: 600px) {
+  .app-header__action-label,
+  .app-header__username {
+    display: none;
+  }
+
+  .app-header__right .create-post-btn {
+    padding: 10px;
+  }
+
+  .app-header__inner {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header__brand .app-header__name {
+    display: none;
   }
 }
 

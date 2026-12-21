@@ -1,42 +1,58 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getFeedPage } from "../services/postService";
 import PostCard from "./PostCard";
 
 const PAGE_LIMIT = 10;
 
 export default function PostFeed({
-  initialSort = "new",
+  globalSort = "new",
   community,
   postsRevision,
   currentUser,
   onPostsChanged,
 }) {
-  const [sort, setSort] = useState(initialSort);
+  const navigate = useNavigate();
+  const [communitySort, setCommunitySort] = useState("new");
+  const sort = community ? communitySort : globalSort;
 
+  function changeSort(option) {
+    if (option === sort) return;
+    if (community) setCommunitySort(option);
+    else navigate(option === "top" ? "/popular" : "/");
+  }
+
+  const feed = (
+    <section className="feed-shell">
+      <FeedPages
+        key={`${community ?? ""}:${sort}:${postsRevision}`}
+        community={community}
+        sort={sort}
+        setSort={changeSort}
+        currentUser={currentUser}
+        onPostsChanged={onPostsChanged}
+      />
+    </section>
+  );
+
+  // CommunityPage supplies its own grid and community details.
+  if (community) return feed;
+
+  const popular = sort === "top";
   return (
     <div className="feed-layout">
-      <section className="feed-shell">
-        <FeedPages
-          key={`${community ?? ""}:${sort}:${postsRevision}`}
-          community={community}
-          sort={sort}
-          setSort={setSort}
-          currentUser={currentUser}
-          onPostsChanged={onPostsChanged}
-        />
-      </section>
-
+      {feed}
       <aside className="home-right-sidebar">
         <section className="right-sidebar-card">
           <div className="right-sidebar-banner" />
 
           <div className="right-sidebar-content">
             <div className="right-sidebar-logo">r/</div>
-            <h2>Home</h2>
+            <h2>{popular ? "Popular" : "Home"}</h2>
             <p>
-              Your personal Reddit-style feed. Discover posts,
-              join communities, and share what interests you.
+              {popular
+                ? "See the highest-scoring posts across all communities."
+                : "Discover new posts, join communities, and share what interests you."}
             </p>
 
             <Link to="/submit" className="right-sidebar-primary-btn">
@@ -46,13 +62,9 @@ export default function PostFeed({
         </section>
 
         <section className="right-sidebar-card right-sidebar-about">
-          <h3>About this community</h3>
-          <p>
-            A place to discover discussions and connect with
-            people who share your interests.
-          </p>
-          <Link to="/popular" className="right-sidebar-text-link">
-            Explore popular posts
+          <h3>Explore posts</h3>
+          <Link to={popular ? "/" : "/popular"} className="right-sidebar-text-link">
+            {popular ? "See the newest posts" : "Explore popular posts"}
           </Link>
         </section>
 

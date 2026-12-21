@@ -7,7 +7,7 @@ This guide assumes **zero** prior experience with Git or the terminal—just fol
 
 ## Step 0: One-Time Installations (Skip if already installed)
 Before touching the project, make sure you have these 3 free tools installed on your laptop:
-1. **Node.js (v18 or higher):** [Download here](https://nodejs.org/) (choose the **LTS** version).
+1. **Node.js** — [Download an LTS release](https://nodejs.org/). Node 22.13+ on the 22.x line or Node 24 LTS works with the project's Vite and ESLint versions.
 2. **Git (includes Git Bash on Windows):** [Download here](https://git-scm.com/downloads).
 3. **VS Code:** [Download here](https://code.visualstudio.com/).
 
@@ -70,6 +70,7 @@ PORT=5000
 MONGO_URI=paste_shared_mongodb_atlas_link_here
 JWT_SECRET=paste_shared_jwt_secret_here
 GEMINI_API_KEY=paste_shared_gemini_api_key_here
+CLIENT_URL=http://localhost:5173
 ```
 > ⚠️ **Never share or push your `.env` file to GitHub.** It is already ignored in `.gitignore`.
 
@@ -77,7 +78,7 @@ GEMINI_API_KEY=paste_shared_gemini_api_key_here
 
 ## Database relationships and local voting
 
-[View the team ERD](docs/ERD.pdf). The diagram shows how a user creates or joins communities, writes posts and replies, and votes on a post or a comment. Each vote targets exactly one item. The database enforces one vote per user, target type and target ID.
+[View the team ERD](docs/ERD.pdf). Page 1 covers users, communities, posts, comments and voting. Each vote targets exactly one item. The database enforces one vote per user, target type and target ID. Page 2 shows how conversations and messages reference users.
 
 Use MongoDB Atlas or a local MongoDB replica set for voting. The vote record and score change commit in the same transaction. A standalone MongoDB server cannot run this transaction.
 
@@ -123,13 +124,14 @@ Web-Dev-Project/
 │   └── src/
 │       ├── components/        # Reusable UI blocks (Navbar, PostCard, VoteButtons, etc.)
 │       ├── pages/             # Full screens (HomeFeed, ProfilePage, PostDetail, CommunityPage)
-│       ├── context/           # Global state shared across pages (AuthContext)
+│       ├── context/           # Session and direct messages (AuthContext, ChatContext)
 │       └── services/          # Axios API calls that talk to our backend
 │
 └── server/                    # BACKEND (Server logic & MongoDB connection)
     ├── index.js               # Main server file (starts Express)
     ├── config/                # Database connection setup (db.js)
-    ├── models/                # Mongoose Database Schemas (User, Community, Post, Comment, Vote)
+    ├── models/                # User, Community, Post, Comment, Vote, Conversation, Message
+    ├── socket.js              # JWT authentication and live chat events
     ├── routes/                # API URL paths (e.g., /api/auth/login)
     ├── controllers/           # Logic that runs when an API URL is called
     ├── middleware/            # Gatekeepers (e.g., verify JWT token before allowing post)
@@ -160,6 +162,34 @@ Every time you sit down to code, follow this exact 4-step routine:
 5. **When your feature is completely done and tested:** Go to GitHub -> **Pull Requests** -> **New Pull Request** to merge your branch into `main`.
 
 ---
+
+## Verify the app before deployment
+
+Run these commands from the repository root.
+
+```sh
+npm --prefix server test
+npm --prefix client run lint
+npm --prefix client run build
+```
+
+1. Open the home page, select **Explore popular posts** and refresh `/popular`. Top should stay selected. Choose New to return to `/`.
+2. Visit a community with more than ten posts. Switch between New and Top, then click Load More. The URL should stay on that community, with one community information panel and no Home panel.
+3. In Swagger at `/api-docs`, use **Authorize** with a test account's JWT. Comment writes and AI summaries require a token. Reading comments is public.
+4. Use two separate browser profiles to exchange messages. Refresh to check history. Check that an unsent draft never appears in another conversation or after switching accounts in the same tab.
+
+## Deployment settings
+
+Use the production domains assigned to your services. Replace the example hosts below and omit trailing slashes.
+
+| Service | Root directory | Build | Start or output |
+| --- | --- | --- | --- |
+| Render web service | `server` | `npm ci` | `npm start` |
+| Vercel Vite project | `client` | `npm run build` | `dist` |
+
+1. Set `MONGO_URI`, `JWT_SECRET` and `GEMINI_API_KEY` privately on Render. Allow the service's outbound IP ranges in Atlas. Verify that `/api/health` returns `OK`.
+2. In Vercel, set `VITE_API_URL=https://example-api.onrender.com/api` for HTTP requests and `VITE_SERVER_URL=https://example-api.onrender.com` for Socket.IO. Rebuild after changing either value. Anyone can read client-side Vite variables.
+3. Set `CLIENT_URL=https://example-site.vercel.app` on Render to the actual frontend origin and redeploy the backend. Repeat the checks above using the production URLs.
 
 ## Troubleshooting Common Beginner Errors
 - **`'npm' is not recognized`:** Node.js wasn't installed properly, or you need to close and reopen VS Code / Git Bash after installing it.
