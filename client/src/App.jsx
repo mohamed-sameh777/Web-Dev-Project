@@ -13,6 +13,8 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ProfilePage from "./pages/ProfilePage";
 import { useAuth } from "./context/AuthContext";
+import { ChatProvider } from "./context/ChatContext";
+import ChatDrawer from "./components/chat/ChatDrawer";
 import "./App.css";
 
 function RequirePostSession({ children }) {
@@ -49,8 +51,9 @@ export default function App() {
   const feedProps = { ...postProps, postsRevision };
 
   return (
-    <BrowserRouter>
-      <Navbar />
+    <ChatProvider>
+      <BrowserRouter>
+        <Navbar />
 
       <div className="app-layout">
         <Sidebar
@@ -112,6 +115,9 @@ export default function App() {
           token={token}
         />
       )}
-    </BrowserRouter>
+
+      <ChatDrawer />
+      </BrowserRouter>
+    </ChatProvider>
   );
 }
