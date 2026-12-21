@@ -57,13 +57,18 @@ export default function ChatDrawer() {
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
 
-  // Message composer state
-  const [draft, setDraft] = useState("");
+  // Separate unsent drafts per conversation so switching threads never leaks text across chats
+  const [draftsByConversation, setDraftsByConversation] = useState({});
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
 
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const activeTypingConvRef = useRef(null);
+
+  const draft = activeConversationId
+    ? draftsByConversation[activeConversationId] || ""
+    : "";
 
   const activeConversation =
     conversations.find((c) => c._id === activeConversationId) || null;
@@ -73,6 +78,20 @@ export default function ChatDrawer() {
   const typingUsername = activeConversationId
     ? typingByConversation[activeConversationId]
     : null;
+
+  // Clear pending typing timer and notify previous room when switching conversations or unmounting
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      if (activeTypingConvRef.current) {
+        emitTyping(activeTypingConvRef.current, false);
+        activeTypingConvRef.current = null;
+      }
+    };
+  }, [activeConversationId, emitTyping]);
 
   // Debounced user search reusing Member 3's /api/search?type=users endpoint
   useEffect(() => {
@@ -136,16 +155,28 @@ export default function ChatDrawer() {
 
   const handleDraftChange = (e) => {
     const value = e.target.value;
-    setDraft(value);
-    if (sendError) setSendError("");
-
     if (!activeConversationId) return;
 
-    emitTyping(activeConversationId, value.trim().length > 0);
+    setDraftsByConversation((prev) => ({
+      ...prev,
+      [activeConversationId]: value,
+    }));
+    if (sendError) setSendError("");
+
+    const isNonEmpty = value.trim().length > 0;
+    activeTypingConvRef.current = isNonEmpty ? activeConversationId : null;
+    emitTyping(activeConversationId, isNonEmpty);
+
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    typingTimeoutRef.current = setTimeout(() => {
-      emitTyping(activeConversationId, false);
-    }, 1500);
+    if (isNonEmpty) {
+      const targetConvId = activeConversationId;
+      typingTimeoutRef.current = setTimeout(() => {
+        emitTyping(targetConvId, false);
+        if (activeTypingConvRef.current === targetConvId) {
+          activeTypingConvRef.current = null;
+        }
+      }, 1500);
+    }
   };
 
   const handleSend = async (e) => {
@@ -153,12 +184,22 @@ export default function ChatDrawer() {
     const trimmed = draft.trim();
     if (!trimmed || !activeConversationId || sending) return;
 
+    const targetConvId = activeConversationId;
     try {
       setSending(true);
       setSendError("");
-      emitTyping(activeConversationId, false);
-      await sendMessage(activeConversationId, trimmed);
-      setDraft("");
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      activeTypingConvRef.current = null;
+      emitTyping(targetConvId, false);
+      await sendMessage(targetConvId, trimmed);
+      setDraftsByConversation((prev) => {
+        const next = { ...prev };
+        delete next[targetConvId];
+        return next;
+      });
     } catch (err) {
       setSendError(
         err?.response?.data?.message || err?.message || "Failed to send message."
@@ -288,7 +329,10 @@ export default function ChatDrawer() {
                       className={`chat-conv-item ${
                         isActive ? "chat-conv-item--active" : ""
                       }`}
-                      onClick={() => selectConversation(conv._id)}
+                      onClick={() => {
+                        setSendError("");
+                        selectConversation(conv._id);
+                      }}
                     >
                       <div className="chat-avatar">
                         {other?.avatar ? (
@@ -338,7 +382,10 @@ export default function ChatDrawer() {
                 <button
                   type="button"
                   className="chat-drawer__icon-btn chat-thread__back"
-                  onClick={() => selectConversation(null)}
+                  onClick={() => {
+                    setSendError("");
+                    selectConversation(null);
+                  }}
                   aria-label="Back to conversations"
                 >
                   <ArrowLeft size={16} />

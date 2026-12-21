@@ -249,8 +249,8 @@ function AppContent() {
                 />
             )}
 
-            {/* Global floating Live Chat Drawer */}
-            <ChatDrawer />
+            {/* Global floating Live Chat Drawer — keyed by authenticated user so drafts/UI fully reset across accounts */}
+            <ChatDrawer key={currentUser?._id || currentUser?.id || "guest"} />
         </>
     );
 }

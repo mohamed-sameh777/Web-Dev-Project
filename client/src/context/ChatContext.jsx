@@ -28,7 +28,10 @@ const appendUniqueMessage = (existingList = [], incoming) => {
 export function ChatProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
   const currentUserId = user?._id || user?.id || null;
+  const sessionKey =
+    isAuthenticated && currentUserId ? currentUserId.toString() : "guest";
 
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
   const [isOpen, setIsOpen] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
@@ -41,10 +44,27 @@ export function ChatProvider({ children }) {
   );
   const [socketInstance, setSocketInstance] = useState(() => getSocket());
 
-  // Refs let real-time socket callbacks read the latest open/active state without re-binding listeners
+  // Reset all cached chat state immediately whenever the authenticated account changes or logs out
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    setIsOpen(false);
+    setConversations([]);
+    setActiveConversationId(null);
+    setMessagesByConversation({});
+    setTypingByConversation({});
+    setLoadingConversations(false);
+    setLoadingMessages(false);
+  }
+
+  // Refs let real-time socket callbacks and in-flight requests verify the latest session/room state
+  const sessionKeyRef = useRef(sessionKey);
   const isOpenRef = useRef(isOpen);
   const activeConversationIdRef = useRef(activeConversationId);
   const typingTimersRef = useRef(new Map());
+
+  useEffect(() => {
+    sessionKeyRef.current = sessionKey;
+  }, [sessionKey]);
 
   useEffect(() => {
     isOpenRef.current = isOpen;
@@ -62,22 +82,35 @@ export function ChatProvider({ children }) {
     });
   }, []);
 
-  // Load inbox conversations whenever a user logs in; reset state when logged out
+  // Load inbox conversations whenever a user logs in; ignore stale responses if account changed
   const refreshConversations = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (sessionKey === "guest") return;
+    const reqSession = sessionKey;
     try {
       setLoadingConversations(true);
       const list = await getConversations();
+      if (sessionKeyRef.current !== reqSession) return;
       setConversations(list);
     } catch (err) {
-      console.error("Failed to fetch conversations:", err.message);
+      if (sessionKeyRef.current === reqSession) {
+        console.error("Failed to fetch conversations:", err.message);
+      }
     } finally {
-      setLoadingConversations(false);
+      if (sessionKeyRef.current === reqSession) {
+        setLoadingConversations(false);
+      }
     }
-  }, [isAuthenticated]);
+  }, [sessionKey]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // Clear any pending typing expiry timers whenever the account changes or logs out
+    const timersMap = typingTimersRef.current;
+    for (const timer of timersMap.values()) {
+      clearTimeout(timer);
+    }
+    timersMap.clear();
+
+    if (sessionKey === "guest") {
       return;
     }
 
@@ -93,14 +126,16 @@ export function ChatProvider({ children }) {
     return () => {
       ignore = true;
     };
-  }, [isAuthenticated]);
+  }, [sessionKey]);
 
   // Load history for a specific conversation and clear its unread badge locally
   const loadMessagesForConversation = useCallback(async (conversationId) => {
-    if (!conversationId) return;
+    if (!conversationId || sessionKey === "guest") return;
+    const reqSession = sessionKey;
     try {
       setLoadingMessages(true);
       const msgs = await getConversationMessages(conversationId);
+      if (sessionKeyRef.current !== reqSession) return;
       setMessagesByConversation((prev) => ({
         ...prev,
         [conversationId]: msgs,
@@ -111,11 +146,15 @@ export function ChatProvider({ children }) {
         )
       );
     } catch (err) {
-      console.error("Failed to load conversation messages:", err.message);
+      if (sessionKeyRef.current === reqSession) {
+        console.error("Failed to load conversation messages:", err.message);
+      }
     } finally {
-      setLoadingMessages(false);
+      if (sessionKeyRef.current === reqSession) {
+        setLoadingMessages(false);
+      }
     }
-  }, []);
+  }, [sessionKey]);
 
   // Join the active conversation Socket.io room whenever activeConversationId changes
   useEffect(() => {
