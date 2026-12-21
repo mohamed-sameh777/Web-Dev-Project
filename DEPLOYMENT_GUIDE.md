@@ -117,6 +117,7 @@ This puts your Express REST API (`/api/auth`, `/api/users`, `/api/communities`, 
    | `MONGO_URI` | *(paste your MongoDB Atlas URI)* | Used by `server/config/db.js` |
    | `JWT_SECRET` | *(paste a strong random string)* | Used by `authController.js`, `authMiddleware.js`, and `socket.js` |
    | `GEMINI_API_KEY` | *(paste your `AIza...` key)* | Used by `server/controllers/aiController.js` |
+   | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(set the three values from your Cloudinary account)* | Required for uploading post and profile images. Set these only on the backend. |
    | `CLIENT_URL` | `http://localhost:5173` *(temporary — we update this in Step 4!)* | Used by `server/socket.js` for Socket.io CORS |
 
    *(Note: Do **NOT** set `PORT` — Azure automatically sets `PORT=8080`, and your `server/index.js` already uses `process.env.PORT || 5000`!)*

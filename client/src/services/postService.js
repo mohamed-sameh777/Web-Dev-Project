@@ -1,8 +1,7 @@
+
 import axios from "axios";
 
 // Central API base URL:
-// - Locally defaults to Express server on port 5000
-// - On Vercel (Week 3 deploy), set VITE_API_URL to Member 4's live Render URL
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -15,6 +14,7 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,11 +22,24 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// GET /api/posts — Fetch paginated & sorted feed metadata
-// params: { community?, author?, sort?: "new" | "top", page?: number, cursor?: string, limit?: number }
+// NEW: Configure FormData requests without manually setting multipart boundary.
+const getRequestConfig = (data) => {
+  if (data instanceof FormData) {
+    return {
+      headers: {
+        "Content-Type": undefined,
+      },
+    };
+  }
+
+  return {};
+};
+
+// GET /api/posts
 export async function getFeedPage(params = {}, signal) {
   const response = await apiClient.get("/posts", { params, signal });
   const data = response.data || {};
+
   return {
     posts: data.posts || [],
     page: data.page ?? 1,
@@ -38,41 +51,55 @@ export async function getFeedPage(params = {}, signal) {
   };
 }
 
-// GET /api/posts — Backwards-compatible helper returning only the posts array
+// GET /api/posts
 export async function getPosts(params = {}, signal) {
   const feed = await getFeedPage(params, signal);
   return feed.posts;
 }
 
-// GET /api/posts/:id — Fetch a single post by ID
+// GET /api/posts/:id
 export async function getPostById(postId, signal) {
   const response = await apiClient.get(`/posts/${postId}`, { signal });
   return response.data.post;
 }
 
-// POST /api/posts — Create a new post
+// POST /api/posts
 export async function createPost(postData) {
-  const response = await apiClient.post("/posts", postData);
+  // NEW: Supports both JSON data and FormData with an uploaded image.
+  const response = await apiClient.post(
+    "/posts",
+    postData,
+    getRequestConfig(postData)
+  );
+
   return response.data;
 }
 
-// PUT /api/posts/:id — Edit your own post
+// PUT /api/posts/:id
 export async function updatePost(postId, updates) {
-  const response = await apiClient.put(`/posts/${postId}`, updates);
+  // NEW: Supports both JSON data and FormData with an uploaded image.
+  const response = await apiClient.put(
+    `/posts/${postId}`,
+    updates,
+    getRequestConfig(updates)
+  );
+
   return response.data;
 }
 
-// DELETE /api/posts/:id — Delete a post (author or community moderator)
+// DELETE /api/posts/:id
 export async function deletePost(postId) {
   const response = await apiClient.delete(`/posts/${postId}`);
   return response.data;
 }
 
-// GET /api/communities — Load communities for the Create Post dropdown
+// GET /api/communities
 export async function getCommunities() {
   const response = await apiClient.get("/communities");
   const data = response.data;
+
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.communities)) return data.communities;
+
   return [];
 }

@@ -269,3 +269,142 @@
   color: #576f76;
   font-size: 14px;
 }
+
+/* NEW: Custom image upload area */
+.post-form__upload-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px;
+  border: 1.5px dashed #c7d2d9;
+  border-radius: 14px;
+  background: #f8f9fa;
+}
+
+.post-form__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.post-form__upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 18px;
+  border: 1px solid #ff4500;
+  border-radius: 999px;
+  background: #fff;
+  color: #ff4500;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.post-form__upload-button:hover {
+  background: #ff4500;
+  color: #fff;
+}
+
+.post-form__upload-hint {
+  color: #576f76;
+  font-size: 12px;
+}
+
+.post-form__file-input:focus-visible + .post-form__upload-button {
+  outline: 3px solid rgba(255, 69, 0, 0.2);
+  outline-offset: 3px;
+}
+
+/* NEW: Image preview card */
+.post-form__image-card {
+  position: relative;
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid #e5ebee;
+  border-radius: 14px;
+  background: #f6f7f8;
+}
+
+.post-form__image-card > img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  background: #f6f7f8;
+}
+
+.post-form__image-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid #e5ebee;
+  background: #fff;
+}
+
+.post-form__image-name {
+  overflow: hidden;
+  color: #576f76;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-form__remove-image {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: #fcebea;
+  color: #c0392b;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.post-form__remove-image:hover {
+  background: #f8d7d4;
+}
+
+.post-form__remove-image:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* NEW: Divider between file upload and URL */
+.post-form__url-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #8b9a9f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.post-form__url-divider::before,
+.post-form__url-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5ebee;
+}
+
+/* NEW: Delete confirmation layout */
+.post-form__delete-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

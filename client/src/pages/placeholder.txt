@@ -1,1 +1,0 @@
-﻿Full page screens (HomeFeed, ProfilePage, PostDetail, CommunityPage). You can delete this placeholder once you add files here.

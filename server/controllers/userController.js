@@ -1,6 +1,9 @@
+
 const User = require("../models/User");
 const Post = require("../models/Post");
 const Comment = require("../models/Comment");
+
+const { ImageUploadError, uploadToCloudinary } = require("../config/cloudinary");
 
 // @desc    Get public user profile + their posts and comments history
 // @route   GET /api/users/:username
@@ -25,10 +28,18 @@ const getUserProfile = async (req, res) => {
         .sort({ createdAt: -1 })
         .populate("author", "username avatar")
         .populate("community", "name creator moderators"),
-      Comment.find({ author: user._id, status: { $in: ["ACTIVE", null] } })
+
+      Comment.find({
+        author: user._id,
+        status: { $in: ["ACTIVE", null] },
+      })
         .sort({ createdAt: -1 })
         .populate("author", "username avatar")
-        .populate({ path: "post", select: "title", match: { deletedAt: null } }),
+        .populate({
+          path: "post",
+          select: "title",
+          match: { deletedAt: null },
+        }),
     ]);
 
     res.json({
@@ -37,7 +48,9 @@ const getUserProfile = async (req, res) => {
       comments: comments.filter((comment) => comment.post),
     });
   } catch (error) {
-    res.status(500).json({ message: "Server error fetching user profile." });
+    res.status(500).json({
+      message: "Server error fetching user profile.",
+    });
   }
 };
 
@@ -45,21 +58,39 @@ const getUserProfile = async (req, res) => {
 // @route   PATCH /api/users/profile
 const updateUserProfile = async (req, res) => {
   try {
-    const { bio, avatar } = req.body;
+    const { bio, avatar } = req.body ?? {};
     const updates = {};
 
     if (bio !== undefined) {
       if (typeof bio !== "string" || bio.length > 200) {
-        return res.status(400).json({ message: "Bio must be 200 characters or fewer." });
+        return res.status(400).json({
+          message: "Bio must be 200 characters or fewer.",
+        });
       }
+
       updates.bio = bio.trim();
     }
 
     if (avatar !== undefined) {
       if (typeof avatar !== "string") {
-        return res.status(400).json({ message: "Avatar must be a valid URL string." });
+        return res.status(400).json({
+          message: "Avatar must be a valid URL string.",
+        });
       }
+
       updates.avatar = avatar.trim();
+    }
+
+    if (req.file) {
+      const userExists = await User.exists({ _id: req.user.id });
+      if (!userExists) {
+        return res.status(404).json({ message: "User not found." });
+      }
+      updates.avatar = await uploadToCloudinary(req.file.buffer, "reddit/avatars");
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: "Enter a bio or choose an avatar to update." });
     }
 
     const updatedUser = await User.findByIdAndUpdate(
@@ -69,17 +100,34 @@ const updateUserProfile = async (req, res) => {
     );
 
     if (!updatedUser) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     res.json({ user: updatedUser });
   } catch (error) {
+    if (error instanceof ImageUploadError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
     if (error.name === "ValidationError") {
-      const msg = Object.values(error.errors)[0]?.message || "Invalid profile data.";
+      const msg =
+        Object.values(error.errors)[0]?.message ||
+        "Invalid profile data.";
+
       return res.status(400).json({ message: msg });
     }
-    res.status(500).json({ message: "Server error updating profile." });
+
+    console.error("updateUserProfile error:", error);
+
+    res.status(500).json({
+      message: "Server error updating profile.",
+    });
   }
 };
 
-module.exports = { getUserProfile, updateUserProfile };
+module.exports = {
+  getUserProfile,
+  updateUserProfile,
+};
