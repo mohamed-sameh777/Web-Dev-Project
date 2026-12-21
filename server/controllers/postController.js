@@ -74,8 +74,38 @@ async function findCommunityByIdOrName(identifier) {
   return Community.findOne({ name: identifier.toLowerCase() });
 }
 
-// GET /api/posts — Paginated & sorted feed
-// Optional query params: ?community=<id|name>&author=<id>&sort=new|top&page=1&limit=10
+// Continue after the last displayed post even when earlier rows disappear.
+// The sort fields are ordered descending, with _id breaking timestamp ties.
+function encodeCursor(post, sort) {
+  const position = { sort, createdAt: post.createdAt, id: post._id };
+  if (sort === "top") position.score = post.voteScore;
+  return Buffer.from(JSON.stringify(position)).toString("base64url");
+}
+
+function cursorFilter(cursor, sort) {
+  if (typeof cursor !== "string" || cursor.length > 512 || !/^[\w-]+$/.test(cursor)) return null;
+  try {
+    const position = JSON.parse(Buffer.from(cursor, "base64url").toString());
+    const date = new Date(position.createdAt);
+    if (position.sort !== sort || !mongoose.isObjectIdOrHexString(position.id) ||
+        typeof position.createdAt !== "string" || !Number.isFinite(date.getTime())) return null;
+
+    const equalScore = sort === "top" ? { voteScore: position.score } : {};
+    const after = [
+      { ...equalScore, createdAt: { $lt: date } },
+      { ...equalScore, createdAt: date, _id: { $lt: position.id } },
+    ];
+    if (sort === "top") {
+      if (!Number.isSafeInteger(position.score)) return null;
+      after.unshift({ voteScore: { $lt: position.score } });
+    }
+    return { $or: after };
+  } catch {
+    return null;
+  }
+}
+
+// GET /api/posts
 const getAllPosts = async (req, res) => {
   try {
     if (!ensureDbConnected(res)) return;
@@ -102,41 +132,38 @@ const getAllPosts = async (req, res) => {
       filter.author = author;
     }
 
-    // 1. Sorting: default "new", allow "top" (with _id tie-breaker)
-    const sortParam = String(req.query.sort || "new").toLowerCase();
-    const sortQuery =
-      sortParam === "top"
-        ? { voteScore: -1, createdAt: -1, _id: -1 }
-        : { createdAt: -1, _id: -1 };
+    const sort = String(req.query.sort || "new").toLowerCase() === "top" ? "top" : "new";
+    const order = sort === "top"
+      ? { voteScore: -1, createdAt: -1, _id: -1 }
+      : { createdAt: -1, _id: -1 };
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = requestedLimit > 0 ? Math.min(requestedLimit, 50) : 10;
+    const { cursor } = req.query;
+    const after = cursor === undefined ? {} : cursorFilter(cursor, sort);
+    if (!after || !Number.isSafeInteger(page * limit)) {
+      return res.status(400).json({ message: "Invalid feed cursor or page." });
+    }
 
-    // 2. Pagination: safe defaults (page=1, limit=10) & max cap (50)
-    const parsedPage = parseInt(req.query.page, 10);
-    const parsedLimit = parseInt(req.query.limit, 10);
-    const page = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
-    const limit =
-      Number.isNaN(parsedLimit) || parsedLimit < 1
-        ? 10
-        : Math.min(parsedLimit, 50);
-    const skip = (page - 1) * limit;
-
-    // 3. Run paginated query + total count in parallel (keeping .active() for soft-deletes)
+    // Keep numbered pages for direct API calls. Load More uses the cursor.
+    const skip = cursor === undefined ? (page - 1) * limit : 0;
     const [posts, total] = await Promise.all([
       populatePostQuery(
-        Post.find(filter).active().sort(sortQuery).skip(skip).limit(limit)
+        Post.find({ ...filter, ...after }).active().sort(order).skip(skip).limit(limit + 1)
       ),
       Post.countDocuments(filter).active(),
     ]);
 
-    const totalPages = Math.ceil(total / limit) || 1;
-    const hasMore = page < totalPages;
-
+    const hasMore = posts.length > limit;
+    if (hasMore) posts.pop();
     return res.json({
       posts,
       page,
       limit,
       total,
-      totalPages,
+      totalPages: Math.ceil(total / limit) || 1,
       hasMore,
+      nextCursor: hasMore ? encodeCursor(posts.at(-1), sort) : null,
     });
   } catch (error) {
     console.error("getAllPosts error:", error);
@@ -237,7 +264,7 @@ const updatePost = async (req, res) => {
       Post.findOneAndUpdate(
         { _id: id, author: userId },
         { $set: updates },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).active()
     );
     if (!updatedPost) return res.status(404).json({ message: "Post not found" });

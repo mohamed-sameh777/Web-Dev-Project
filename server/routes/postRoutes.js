@@ -130,7 +130,12 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *           type: integer
  *           minimum: 1
  *           default: 1
- *         description: Page number
+ *         description: Page number. When a cursor is provided this only labels the response.
+ *       - in: query
+ *         name: cursor
+ *         schema:
+ *           type: string
+ *         description: Continue from nextCursor using the same sort and filters. Overrides the page offset.
  *       - in: query
  *         name: limit
  *         schema:
@@ -163,11 +168,15 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *                 totalPages:
  *                   type: integer
  *                   example: 3
+ *                 nextCursor:
+ *                   type: string
+ *                   nullable: true
+ *                   description: Position after the final post, or null on the last page.
  *                 hasMore:
  *                   type: boolean
  *                   example: true
  *       400:
- *         description: Invalid community filter or author ID
+ *         description: Invalid community filter, author ID, cursor or page
  *         content:
  *           application/json:
  *             schema:

@@ -57,6 +57,7 @@ function query(result, onActive = () => {}) {
     active() { onActive(); return this; },
     populate() { return this; },
     sort() { return this; },
+    skip() { return this; },
     limit() { return this; },
     lean() { return Promise.resolve(result); },
     then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
@@ -119,6 +120,7 @@ test("moderator deletion hides the post from detail, feed, search, and comments"
   const requireActive = t.mock.fn();
   t.mock.method(Post, "findById", () => query(deleted ? null : post, requireActive));
   t.mock.method(Post, "find", () => query(deleted ? [] : [post], requireActive));
+  t.mock.method(Post, "countDocuments", () => query(deleted ? 0 : 1, requireActive));
   t.mock.method(Post, "exists", () => query(deleted ? null : { _id: postId }, requireActive));
   t.mock.method(Comment, "find", () => query([]));
   t.mock.method(Post, "updateOne", (filter, update) => {
@@ -138,10 +140,74 @@ test("moderator deletion hides the post from detail, feed, search, and comments"
   const search = await request("GET", "/search?q=React&type=posts");
   assert.equal(feed.status, 200);
   assert.equal(search.status, 200);
-  assert.deepEqual((await feed.json()).posts, []);
+  const page = await feed.json();
+  assert.deepEqual(page.posts, []);
+  assert.equal(page.total, 0);
+  assert.equal(page.hasMore, false);
+  assert.equal(page.nextCursor, null);
   assert.deepEqual((await search.json()).posts, []);
   assert.equal((await request("GET", `/comments/post/${postId}`)).status, 404);
-  assert.equal(requireActive.mock.callCount(), 7);
+  assert.equal(requireActive.mock.callCount(), 8);
+});
+
+test("New feed uses stable ordering, active totals, defaults and a capped page size", async (t) => {
+  const calls = [];
+  t.mock.method(Post.collection, "find", (filter, options) => {
+    calls.push({ filter, options });
+    return { toArray: async () => [] };
+  });
+  t.mock.method(Post.collection, "countDocuments", async () => 0);
+
+  await request("GET", "/posts?page=0&limit=-1");
+  await request("GET", "/posts?page=3&limit=99");
+  assert.deepEqual(calls[0].filter, { deletedAt: null });
+  assert.deepEqual(calls[0].options.sort, { createdAt: -1, _id: -1 });
+  assert.equal(calls[0].options.skip, 0);
+  assert.equal(calls[0].options.limit, 11); // One extra row tells us if there is a next page.
+  assert.equal(calls[1].options.skip, 100);
+  assert.equal(calls[1].options.limit, 51);
+  assert.equal((await request("GET", "/posts?author=bad")).status, 400);
+  assert.equal((await request("GET", "/posts?cursor=invalid")).status, 400);
+});
+
+test("Top feed keeps filters and resumes after a tie even if an earlier row disappears", async (t) => {
+  const createdAt = new Date("2026-01-01T00:00:00Z");
+  const rows = [3, 2, 1].map((n) => ({
+    _id: new mongoose.Types.ObjectId(String(n).padStart(24, "0")),
+    title: String(n), createdAt, voteScore: 8,
+  }));
+  const calls = [];
+  t.mock.method(Community, "findOne", async () => ({ _id: communityId }));
+  t.mock.method(Post.collection, "find", (filter, options) => {
+    calls.push({ filter, options });
+    return { toArray: async () => filter.$or ? rows.slice(2) : rows };
+  });
+  let total = 3;
+  const count = t.mock.method(Post.collection, "countDocuments", async () => total);
+  const path = `/posts?community=webdev&author=${author}&sort=top&limit=2`;
+  const first = await (await request("GET", path)).json();
+  assert.deepEqual(first.posts.map((p) => p.title), ["3", "2"]);
+  assert.equal(first.hasMore, true);
+  assert.equal(first.totalPages, 2);
+  assert.deepEqual(calls[0].options.sort, { voteScore: -1, createdAt: -1, _id: -1 });
+  total = 2;
+  const second = await (await request("GET", `${path}&page=2&cursor=${first.nextCursor}`)).json();
+  assert.equal(calls[1].options.skip, 0);
+  const base = { community: communityId, author, deletedAt: null };
+  assert.deepEqual(calls[1].filter, {
+    ...base,
+    $or: [
+      { voteScore: { $lt: 8 } },
+      { voteScore: 8, createdAt: { $lt: createdAt } },
+      { voteScore: 8, createdAt, _id: { $lt: rows[1]._id } },
+    ],
+  });
+  assert.deepEqual(count.mock.calls[1].arguments[0], base);
+  assert.deepEqual(second.posts.map((p) => p.title), ["1"]);
+  assert.equal(second.total, 2);
+  assert.equal(second.nextCursor, null);
+  assert.equal(second.hasMore, false);
+  assert.equal((await request("GET", `/posts?sort=new&cursor=${first.nextCursor}`)).status, 400);
 });
 
 test("a summary generated from old content is rejected after a concurrent edit", async (t) => {

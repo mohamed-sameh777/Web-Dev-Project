@@ -1,4 +1,3 @@
-import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -12,225 +11,16 @@ import {
     joinCommunity,
     leaveCommunity,
 } from "../services/communityApi";
-import { getFeedPage } from "../services/postService"; // added: 34an el community feed sorting & pagination
-import PostCard from "../components/PostCard"; // added: 34an n-render el posts gowa el community
-
+import PostFeed from "../components/PostFeed";
 import "./CommunityPage.css";
 
-const PAGE_LIMIT = 10; // added: kam post fel page el wahda
-
-export default function CommunityPage({
-    onMembershipChanged,
-}) {
+export default function CommunityPage(props) {
     const { name } = useParams();
-
-    return (
-        <CommunityDetails
-            key={name}
-            name={name}
-            onMembershipChanged={onMembershipChanged}
-        />
-    );
+    return <CommunityDetails key={name} name={name} {...props} />;
 }
 
-// added: component lel community feed b nafs pattern posts w pagination mn App.jsx
-function CommunityFeed({ communityName, currentUser }) {
-    const [sort, setSort] = useState("new"); // added: new aw top
-    const [attempt, setAttempt] = useState(0);
-    const [postsRevision, setPostsRevision] = useState(0); // added: 34an law post et-delete n-refresh
-    const [result, setResult] = useState(null);
-    const [loadingMore, setLoadingMore] = useState(false); // added: true w ehna bn-load page 2+
-    const [loadMoreError, setLoadMoreError] = useState(""); // added: error law load more fa4al
-
-    useEffect(() => {
-        const controller = new AbortController();
-
-        getFeedPage(
-            { community: communityName, sort, page: 1, limit: PAGE_LIMIT },
-            controller.signal
-        ).then(
-            (data) => {
-                if (!controller.signal.aborted) {
-                    setLoadMoreError("");
-                    setResult({
-                        communityName,
-                        sort,
-                        postsRevision,
-                        attempt,
-                        posts: data.posts,
-                        page: data.page,
-                        hasMore: data.hasMore,
-                        total: data.total,
-                    });
-                }
-            },
-            (err) => {
-                if (!controller.signal.aborted) {
-                    const message =
-                        err.response?.data?.message ||
-                        "Could not load community posts.";
-                    setResult({
-                        communityName,
-                        sort,
-                        postsRevision,
-                        attempt,
-                        message,
-                    });
-                }
-            }
-        );
-
-        return () => controller.abort();
-    }, [communityName, sort, postsRevision, attempt]);
-
-    // added: btegeeb el page elly ba3daha w tzawedha taht el posts el mawgooda
-    const handleLoadMore = async () => {
-        if (loadingMore || !result?.hasMore) return;
-        setLoadingMore(true);
-        setLoadMoreError("");
-        try {
-            const nextPage = result.page + 1;
-            const data = await getFeedPage({
-                community: communityName,
-                sort,
-                page: nextPage,
-                limit: PAGE_LIMIT,
-            });
-            setResult((prev) => {
-                if (
-                    !prev ||
-                    prev.communityName !== communityName ||
-                    prev.sort !== sort ||
-                    prev.postsRevision !== postsRevision
-                ) {
-                    return prev;
-                }
-                // Set 34an mayezharsh post metkarrar
-                const existingIds = new Set(prev.posts.map((item) => item._id));
-                const uniqueNew = data.posts.filter(
-                    (item) => !existingIds.has(item._id)
-                );
-                return {
-                    ...prev,
-                    posts: [...prev.posts, ...uniqueNew],
-                    page: data.page,
-                    hasMore: data.hasMore,
-                    total: data.total,
-                };
-            });
-        } catch (err) {
-            setLoadMoreError(
-                err.response?.data?.message || "Could not load more posts."
-            );
-        } finally {
-            setLoadingMore(false);
-        }
-    };
-
-    if (
-        result?.communityName !== communityName ||
-        result?.sort !== sort ||
-        result?.postsRevision !== postsRevision ||
-        result?.attempt !== attempt
-    ) {
-        return (
-            <div className="empty-state" role="status">
-                Loading posts...
-            </div>
-        );
-    }
-
-    if (result.message) {
-        return (
-            <div className="empty-state">
-                <p role="alert">{result.message}</p>
-                <button
-                    type="button"
-                    onClick={() => setAttempt((value) => value + 1)}
-                >
-                    Retry
-                </button>
-            </div>
-        );
-    }
-
-    return (
-        <div className="feed-shell">
-            {/* added: New / Top tabs + 3adad el posts */}
-            <div className="feed-toolbar">
-                <div
-                    className="feed-sort-tabs"
-                    role="tablist"
-                    aria-label="Sort community posts"
-                >
-                    <button
-                        type="button"
-                        className={`feed-sort-btn ${sort === "new" ? "is-active" : ""}`}
-                        onClick={() => setSort("new")}
-                    >
-                        New
-                    </button>
-                    <button
-                        type="button"
-                        className={`feed-sort-btn ${sort === "top" ? "is-active" : ""}`}
-                        onClick={() => setSort("top")}
-                    >
-                        Top
-                    </button>
-                </div>
-                <span className="feed-count">{result.total} posts</span>
-            </div>
-
-            {result.posts.length ? (
-                <>
-                    <div className="posts-list">
-                        {result.posts.map((post) => (
-                            <PostCard
-                                key={post._id}
-                                post={post}
-                                currentUser={currentUser}
-                                onDelete={() => setPostsRevision((v) => v + 1)}
-                            />
-                        ))}
-                    </div>
-
-                    {loadMoreError && (
-                        <p className="empty-state" role="alert">
-                            {loadMoreError}
-                        </p>
-                    )}
-
-                    {/* added: zorar Load More yezhar bas law hasMore === true */}
-                    {result.hasMore && (
-                        <div className="feed-load-more">
-                            <button
-                                type="button"
-                                className="feed-load-more-btn"
-                                onClick={handleLoadMore}
-                                disabled={loadingMore}
-                            >
-                                {loadingMore ? "Loading..." : "Load More"}
-                            </button>
-                        </div>
-                    )}
-                </>
-            ) : (
-                <div className="empty-state">
-                    No posts in r/{communityName} yet.
-                </div>
-            )}
-        </div>
-    );
-}
-
-function CommunityDetails({
-    name,
-    onMembershipChanged,
-}) {
-    const { user, isAuthenticated } = useAuth(); // added: fix userId crash men el AuthContext
-    const currentUser = isAuthenticated ? user : null; // added
-    const userId = currentUser?._id || currentUser?.id || null; // added
-
+function CommunityDetails({ name, onMembershipChanged, currentUser, postsRevision, onPostsChanged }) {
+    const userId = currentUser?._id || currentUser?.id || null;
     const [community, setCommunity] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -402,10 +192,11 @@ function CommunityDetails({
 
                 {/* Community feed - Member 4 integration */}
                 <section className="community-feed">
-                    {/* edited: badal el placeholder b el CommunityFeed el ha2ee2y */}
-                    <CommunityFeed
-                        communityName={community.name}
+                    <PostFeed
+                        community={community.name}
                         currentUser={currentUser}
+                        postsRevision={postsRevision}
+                        onPostsChanged={onPostsChanged}
                     />
                 </section>
 

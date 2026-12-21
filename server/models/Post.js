@@ -67,11 +67,11 @@ const postSchema = new mongoose.Schema(
 );
 
 // Indexes to keep Member 4's Feeds (New / Top) and Member 1's Profile fast
-postSchema.index({ createdAt: -1 });
-postSchema.index({ voteScore: -1, createdAt: -1 });
-postSchema.index({ community: 1, createdAt: -1 });
-postSchema.index({ community: 1, voteScore: -1 });
-postSchema.index({ author: 1, createdAt: -1 });
+postSchema.index({ createdAt: -1, _id: -1 });
+postSchema.index({ voteScore: -1, createdAt: -1, _id: -1 });
+postSchema.index({ community: 1, createdAt: -1, _id: -1 });
+postSchema.index({ community: 1, voteScore: -1, createdAt: -1, _id: -1 });
+postSchema.index({ author: 1, createdAt: -1, _id: -1 });
 
 postSchema.query.active = function active() {
   return this.where({ deletedAt: null });
