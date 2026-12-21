@@ -7,7 +7,7 @@ const {
 } = require("../controllers/userController");
 
 const { requireAuth } = require("../middleware/authMiddleware");
-
+const upload = require("../middleware/upload");
 /**
  * @swagger
  * /api/users/{username}:
@@ -148,6 +148,10 @@ router.get("/:username", getUserProfile);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.patch("/profile", requireAuth, updateUserProfile);
-
+router.patch(
+  "/profile",
+  requireAuth,
+  upload.single("avatar"),
+  updateUserProfile
+);
 module.exports = router;

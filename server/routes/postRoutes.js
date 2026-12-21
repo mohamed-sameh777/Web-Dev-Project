@@ -8,7 +8,7 @@ const {
   deletePost,
 } = require("../controllers/postController");
 const { requireAuth } = require("../middleware/authMiddleware");
-
+const upload = require("../middleware/upload");
 /**
  * @swagger
  * components:
@@ -219,7 +219,7 @@ const { requireAuth } = require("../middleware/authMiddleware");
  *         description: Database not connected yet
  */
 router.get("/", getAllPosts);
-router.post("/", requireAuth, createPost);
+router.post("/", requireAuth, upload.single("image"), createPost);
 
 /**
  * @swagger
@@ -332,7 +332,7 @@ router.post("/", requireAuth, createPost);
  *         description: Database not connected yet
  */
 router.get("/:id", getPostById);
-router.put("/:id", requireAuth, updatePost);
+router.put("/:id", requireAuth, upload.single("image"), updatePost);
 router.delete("/:id", requireAuth, deletePost);
 
 module.exports = router;
