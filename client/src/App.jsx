@@ -144,15 +144,14 @@ function AppContent() {
                 userId={currentUser?._id ?? currentUser?.id}
             >
                 <Routes>
-                    {/* Home */}
+                    {/* Global feeds */}
                     <Route
                         path="/"
-                        element={
-                            <PostFeed
-                                key="home"
-                                {...feedProps}
-                            />
-                        }
+                        element={<PostFeed {...feedProps} />}
+                    />
+                    <Route
+                        path="/popular"
+                        element={<PostFeed {...feedProps} globalSort="top" />}
                     />
 
                     {/* Community */}

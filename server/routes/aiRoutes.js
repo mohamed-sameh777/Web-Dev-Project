@@ -10,6 +10,8 @@ const router = express.Router();
  *   post:
  *     summary: Generate or return cached AI summary for a post
  *     tags: [AI]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: postId

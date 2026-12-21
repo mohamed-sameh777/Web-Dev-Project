@@ -17,9 +17,9 @@ export default function Navbar() {
   return (
     <header className="app-header">
       <div className="app-header__inner">
-        <Link to="/" className="app-header__brand">
+        <Link to="/" className="app-header__brand" aria-label="Reddit Clone home">
           <span className="app-header__logo">r/</span>
-          <span>reddit clone</span>
+          <span className="app-header__name">reddit clone</span>
         </Link>
 
         <SearchBar />
@@ -71,13 +71,15 @@ export default function Navbar() {
                 )}
               </button>
 
-              <Link to="/submit" className="create-post-btn">
+              <Link to="/submit" className="create-post-btn" aria-label="Create Post">
                 <Plus size={16} />
-                Create Post
+                <span className="app-header__action-label">Create Post</span>
               </Link>
 
               <Link
                 to={`/u/${user.username}`}
+                aria-label={`Profile of u/${user.username}`}
+                title={`u/${user.username}`}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -100,13 +102,14 @@ export default function Navbar() {
                 ) : (
                   <UserIcon size={16} />
                 )}
-                <span>u/{user.username}</span>
+                <span className="app-header__username">u/{user.username}</span>
               </Link>
 
               <button
                 type="button"
                 onClick={handleLogout}
                 title="Log out"
+                aria-label="Log out"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -122,7 +125,7 @@ export default function Navbar() {
                 }}
               >
                 <LogOut size={15} />
-                Logout
+                <span className="app-header__action-label">Logout</span>
               </button>
             </>
           ) : (

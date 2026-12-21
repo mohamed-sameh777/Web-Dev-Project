@@ -11,6 +11,13 @@ Use this log for the CSE343 Reddit Clone submission and individual discussion. T
 | 5 · Atomic voting | Vote schema, post and comment voting, switch and remove controls, concurrent voting checks | [Voting implementation](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/8d0c0fa) · [Stress tests](server/scripts/voteStressTest.js) | One vote per target, score changes, transaction rollback |
 | 6 · Comments and AI | Comment API, threaded discussion UI, post detail, and AI summaries | [Comment and AI endpoints](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/fbcce30) · [Discussion and AI frontend](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/73f9ba2) · [Detail integration](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/21c3310) | Parent comment references, removed-comment handling, summary generation and caching |
 
+## Integrated UI and live chat
+
+| Contributor | Work merged into main | Evidence |
+| --- | --- | --- |
+| Adel (`adel-nou`) | Updated the home feed, navigation, sidebar, post cards, login, registration and community layout. | [PR #7](https://github.com/mohamed-sameh777/Web-Dev-Project/pull/7) |
+| Hossam (`HossamEldomiri`) | Implemented private messaging, conversation history, authenticated Socket.IO events, the chat drawer and profile entry point. The drawer uses the existing user search API. | [Chat implementation](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/e3a8b66) · [Follow-up](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/cc838ac) · [Merge](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/969a382) |
+
 ## Member 3 completion branch
 
 This branch adds JWT-only post writes, validation, real community choices, post refresh across screens, category-specific search, and Vercel routing for direct links. It also hides deleted posts and their dependent discussions from public readers. [Posts and search fixes](https://github.com/mohamed-sameh777/Web-Dev-Project/commit/54fe0dc) are included in [PR #5](https://github.com/mohamed-sameh777/Web-Dev-Project/pull/5). [App and refresh](client/src/App.jsx) · [Post controller](server/controllers/postController.js) · [Search UI](client/src/pages/SearchResultsPage.jsx) · [Vercel configuration](client/vercel.json)
