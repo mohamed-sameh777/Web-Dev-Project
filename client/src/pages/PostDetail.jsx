@@ -9,8 +9,6 @@ import "./PostDetail.css";
 
 function PostDetail({
   currentUser = null,
-  previewMode = false,
-  findLocalPost = null,
   onDelete = null,
 }) {
   const params = useParams();
@@ -24,34 +22,31 @@ function PostDetail({
 
   useEffect(() => {
     if (!postId) return;
-    let ignore = false;
+    const controller = new AbortController();
 
     const load = async () => {
       try {
-        const fetched =
-          previewMode && findLocalPost
-            ? findLocalPost(postId)
-            : await getPostById(postId);
-        if (ignore) return;
+        const fetched = await getPostById(postId, controller.signal);
+        if (controller.signal.aborted) return;
         setPost(fetched || null);
         setError("");
       } catch (err) {
-        if (ignore) return;
+        if (controller.signal.aborted) return;
         setError(
           err?.response?.data?.message ||
             err?.message ||
             "Failed to load post."
         );
       } finally {
-        if (!ignore) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     load();
     return () => {
-      ignore = true;
+      controller.abort();
     };
-  }, [postId, previewMode, findLocalPost, reloadKey]);
+  }, [postId, reloadKey]);
 
   const handleRetry = () => {
     setIsLoading(true);
@@ -66,11 +61,21 @@ function PostDetail({
     navigate("/");
   };
 
-  const communityCreatorId =
-    post?.community?.creator?._id || post?.community?.creator || null;
+  const handleCommentAdded = () => {
+    setPost((currentPost) =>
+      currentPost && { ...currentPost, commentCount: (currentPost.commentCount ?? 0) + 1 }
+    );
+  };
+
+  const userId = currentUser?._id || currentUser?.id;
+  const community = post?.community;
+  const isCommunityMod = Boolean(userId) &&
+    [community?.creator, ...(community?.moderators ?? [])].some(
+      (member) => (member?._id ?? member) === userId
+    );
 
   return (
-    <main className="post-detail">
+    <section className="post-detail">
       <Link to="/" className="post-detail__back">
         <ArrowLeft size={16} />
         <span>Back to posts</span>
@@ -99,20 +104,20 @@ function PostDetail({
             currentUser={currentUser}
             onDelete={handlePostDelete}
             isDetail
-            useLocalDelete={previewMode}
           />
 
           <div className="post-detail__discussion">
             <AISummary postId={post._id} />
             <CommentSection
               postId={post._id}
-              communityCreatorId={communityCreatorId}
+              isCommunityMod={isCommunityMod}
               currentUser={currentUser}
+              onCommentAdded={handleCommentAdded}
             />
           </div>
         </>
       )}
-    </main>
+    </section>
   );
 }
 

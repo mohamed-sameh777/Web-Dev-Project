@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, X, Users, User as UserIcon } from "lucide-react";
 import { searchReddit } from "../services/searchService";
 import "./SearchBar.css";
 
-/**
- * Reusable Reddit-style SearchBar component (Member 3).
- * Member 1 can import and mount `<SearchBar />` directly inside `<Navbar />`.
- */
-export default function SearchBar({ placeholder = "Search Reddit" }) {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const urlQuery = searchParams.get("q") || "";
+const MAX_QUERY_LENGTH = 100;
 
-  const [inputValue, setInputValue] = useState(urlQuery);
-  const [suggestions, setSuggestions] = useState(null);
+export default function SearchBar({ placeholder = "Search Reddit" }) {
+  const [searchParams] = useSearchParams();
+  const { key } = useLocation();
+  return <SearchInput key={key} initialQuery={(searchParams.get("q") || "").trim()} placeholder={placeholder} />;
+}
+
+function SearchInput({ initialQuery, placeholder }) {
+  const navigate = useNavigate();
+  const [inputValue, setInputValue] = useState(initialQuery);
+  const [suggestionResult, setSuggestionResult] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef(null);
+  const inputRef = useRef(null);
+  const trimmedInput = inputValue.trim();
 
   // Close suggestions dropdown when clicking outside the search bar
   useEffect(() => {
@@ -32,48 +35,52 @@ export default function SearchBar({ placeholder = "Search Reddit" }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Debounced quick suggestions while typing (300ms delay avoids spamming API)
   useEffect(() => {
-    const trimmed = inputValue.trim();
-    if (trimmed.length < 2) {
-      return undefined;
-    }
+    if (!dropdownOpen || trimmedInput.length < 2 || trimmedInput.length > MAX_QUERY_LENGTH) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const data = await searchReddit({ query: trimmed, type: "all", limit: 4 });
-        if (!cancelled) {
-          setSuggestions(data);
+        const [communityResults, userResults] = await Promise.all(
+          ["communities", "users"].map((type) => searchReddit({
+            query: trimmedInput,
+            type,
+            limit: 4,
+            signal: controller.signal,
+          })),
+        );
+        if (!controller.signal.aborted) {
+          setSuggestionResult({
+            query: trimmedInput,
+            communities: communityResults.communities,
+            users: userResults.users,
+          });
         }
       } catch {
-        if (!cancelled) {
-          setSuggestions(null);
-        }
+        if (!controller.signal.aborted) setSuggestionResult(null);
       }
     }, 300);
 
     return () => {
-      cancelled = true;
       clearTimeout(timer);
+      controller.abort();
     };
-  }, [inputValue]);
+  }, [dropdownOpen, trimmedInput]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const trimmed = inputValue.trim();
-    if (!trimmed) return;
+    if (!trimmedInput || trimmedInput.length > MAX_QUERY_LENGTH) return;
     setDropdownOpen(false);
-    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    navigate(`/search?q=${encodeURIComponent(trimmedInput)}`);
   };
 
   const handleClear = () => {
     setInputValue("");
-    setSuggestions(null);
+    setSuggestionResult(null);
     setDropdownOpen(false);
   };
 
-  const trimmedInput = inputValue.trim();
+  const suggestions = suggestionResult?.query === trimmedInput ? suggestionResult : null;
   const showDropdown =
     dropdownOpen &&
     trimmedInput.length >= 2 &&
@@ -82,22 +89,34 @@ export default function SearchBar({ placeholder = "Search Reddit" }) {
       (suggestions.users && suggestions.users.length > 0));
 
   return (
-    <div className="search-bar" ref={containerRef}>
+    <div
+      className="search-bar"
+      ref={containerRef}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setDropdownOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && dropdownOpen) {
+          inputRef.current?.focus();
+          setDropdownOpen(false);
+        }
+      }}
+    >
       <form className="search-bar__form" onSubmit={handleSubmit} role="search">
         <Search size={17} className="search-bar__icon" aria-hidden="true" />
         <input
+          ref={inputRef}
           type="search"
+          maxLength={MAX_QUERY_LENGTH}
           className="search-bar__input"
           placeholder={placeholder}
-          aria-label="Search communities and users"
+          aria-label="Search communities, people, and posts"
           value={inputValue}
           onFocus={() => setDropdownOpen(true)}
           onChange={(e) => {
             const next = e.target.value;
             setInputValue(next);
-            if (next.trim().length < 2) {
-              setSuggestions(null);
-            }
+            if (next.trim() !== trimmedInput) setSuggestionResult(null);
             setDropdownOpen(true);
           }}
         />
@@ -114,7 +133,7 @@ export default function SearchBar({ placeholder = "Search Reddit" }) {
       </form>
 
       {showDropdown && (
-        <div className="search-bar__dropdown" role="listbox">
+        <div className="search-bar__dropdown">
           {suggestions.communities?.length > 0 && (
             <div className="search-bar__section">
               <div className="search-bar__section-title">Communities</div>

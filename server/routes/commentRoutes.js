@@ -23,7 +23,7 @@ const router = express.Router();
  *           type: string
  *     responses:
  *       200:
- *         description: Nested comment tree and total count
+ *         description: Nested comment tree and count of all entries, including placeholders for removed comments
  */
 router.get("/post/:postId", getCommentsByPost);
 

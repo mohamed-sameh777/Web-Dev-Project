@@ -1,30 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, FileText, Image as ImageIcon } from "lucide-react";
-import { createPost, getCommunities } from "../services/postService";
+import { createPost } from "../services/postService";
+import { getAllCommunities } from "../services/communityApi";
+import { isHttpImageUrl, MAX_CONTENT_LENGTH, MAX_TITLE_LENGTH, validatePostFields } from "./postFields";
 import "./PostForm.css";
 
-const MAX_TITLE_LENGTH = 300;
-
-// Fallback communities shown while Member 2's Community API returns stub data
-const FALLBACK_COMMUNITIES = [
-  { _id: "webdev", name: "webdev" },
-  { _id: "reactjs", name: "reactjs" },
-  { _id: "javascript", name: "javascript" },
-];
-
 export default function CreatePostPage({
-  currentUser = null,
-  previewMode = false,
-  onLocalCreate = null,
-  onPostCreated = null,
+  onPostsChanged,
+  communityRefreshKey,
+  onCreateCommunity,
 }) {
   const navigate = useNavigate();
-
-  const [communities, setCommunities] = useState(FALLBACK_COMMUNITIES);
-  const [selectedCommunity, setSelectedCommunity] = useState(
-    FALLBACK_COMMUNITIES[0].name
-  );
+  const [communityRequest, setCommunityRequest] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const [selectedCommunity, setSelectedCommunity] = useState("");
   const [activeTab, setActiveTab] = useState("text"); // "text" | "image"
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -32,100 +22,60 @@ export default function CreatePostPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  // Load real communities from Member 2's GET /api/communities endpoint
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    async function loadCommunities() {
-      try {
-        const list = await getCommunities();
-        if (!cancelled && list.length > 0) {
-          setCommunities(list);
-          setSelectedCommunity(list[0]._id || list[0].name);
+    getAllCommunities(controller.signal).then(
+      (list) => {
+        if (!controller.signal.aborted) {
+          setCommunityRequest({ communityRefreshKey, retry, list });
         }
-      } catch {
-        // Keep fallback options if backend/DB isn't running yet
-      }
-    }
+      },
+      (err) => {
+        if (!controller.signal.aborted) {
+          const message = err.response?.data?.message || "Could not load communities.";
+          setCommunityRequest({ communityRefreshKey, retry, message });
+        }
+      },
+    );
 
-    loadCommunities();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [communityRefreshKey, retry]);
+
+  const loadingCommunities = communityRequest?.communityRefreshKey !== communityRefreshKey ||
+    communityRequest?.retry !== retry;
+  const communities = loadingCommunities ? [] : communityRequest.list ?? [];
+  const communityError = loadingCommunities ? "" : communityRequest.message;
+  const community = communities.some((item) => item._id === selectedCommunity)
+    ? selectedCommunity
+    : communities[0]?._id ?? "";
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
+    if (submitting || !community) return;
 
-    const trimmedTitle = title.trim();
-    const trimmedContent = content.trim();
-    const trimmedImageUrl = activeTab === "image" ? imageUrl.trim() : "";
-
-    if (!currentUser) {
-      setError("Please log in (or switch from Guest role) before creating a post.");
-      return;
-    }
-    if (!selectedCommunity) {
-      setError("Please choose a community.");
-      return;
-    }
-    if (!trimmedTitle) {
-      setError("Post title is required.");
-      return;
-    }
-    if (trimmedTitle.length > MAX_TITLE_LENGTH) {
-      setError(`Title cannot exceed ${MAX_TITLE_LENGTH} characters.`);
-      return;
-    }
-    if (
-      trimmedImageUrl &&
-      !trimmedImageUrl.startsWith("http://") &&
-      !trimmedImageUrl.startsWith("https://")
-    ) {
-      setError("Image URL must start with http:// or https://");
-      return;
-    }
+    const fields = {
+      title: title.trim(),
+      content: content.trim(),
+      imageUrl: activeTab === "image" ? imageUrl.trim() : "",
+    };
+    const message = validatePostFields(fields);
+    setError(message);
+    if (message) return;
 
     setSubmitting(true);
     try {
-      if (previewMode && onLocalCreate) {
-        const chosen = communities.find(
-          (c) => c._id === selectedCommunity || c.name === selectedCommunity
-        );
-        onLocalCreate({
-          title: trimmedTitle,
-          content: trimmedContent,
-          imageUrl: trimmedImageUrl,
-          communityName: chosen?.name || selectedCommunity,
-        });
-        navigate("/");
-        return;
-      }
-
-      const result = await createPost({
-        title: trimmedTitle,
-        content: trimmedContent,
-        imageUrl: trimmedImageUrl,
-        community: selectedCommunity,
-      });
-      if (result?.post && onPostCreated) {
-        onPostCreated(result.post);
-      }
-
-      const createdId = result?.post?._id;
-      navigate(createdId ? `/posts/${createdId}` : "/");
+      const { post } = await createPost({ ...fields, community });
+      onPostsChanged();
+      navigate(`/posts/${post._id}`);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Could not publish post. Make sure the backend and MongoDB are running."
-      );
+      setError(err.response?.data?.message || "Could not publish post. Please try again.");
       setSubmitting(false);
     }
   };
 
   return (
-    <main className="post-form-page">
+    <section className="post-form-page">
       <div className="post-form-page__header">
         <h1 className="post-form-page__title">Create post</h1>
         <Link to="/" className="post-form-page__back">
@@ -149,15 +99,33 @@ export default function CreatePostPage({
           <select
             id="community-select"
             className="post-form__select"
-            value={selectedCommunity}
+            value={community}
+            disabled={!community || submitting}
             onChange={(e) => setSelectedCommunity(e.target.value)}
           >
+            {!community && (
+              <option value="">{loadingCommunities ? "Loading communities..." : "No community selected"}</option>
+            )}
             {communities.map((comm) => (
-              <option key={comm._id || comm.name} value={comm._id || comm.name}>
+              <option key={comm._id} value={comm._id}>
                 r/{comm.name}
               </option>
             ))}
           </select>
+          {communityError && (
+            <div className="post-form__error" role="alert">
+              <p>{communityError}</p>
+              <button type="button" className="post-form__btn post-form__btn--secondary"
+                onClick={() => setRetry((value) => value + 1)}>
+                Retry
+              </button>
+            </div>
+          )}
+          {!loadingCommunities && !communityError && !community && (
+            <button type="button" className="post-form__btn post-form__btn--secondary" onClick={onCreateCommunity}>
+              Create a community
+            </button>
+          )}
         </div>
 
         {/* Reddit-style Composer Tabs */}
@@ -228,7 +196,7 @@ export default function CreatePostPage({
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
             />
-            {imageUrl.trim().startsWith("http") && (
+            {isHttpImageUrl(imageUrl.trim()) && (
               <div className="post-form__preview">
                 <img src={imageUrl.trim()} alt="Post preview" />
               </div>
@@ -243,6 +211,7 @@ export default function CreatePostPage({
           </label>
           <textarea
             id="post-content"
+            maxLength={MAX_CONTENT_LENGTH}
             className="post-form__textarea"
             placeholder="Share details, code snippets, or questions..."
             value={content}
@@ -259,13 +228,13 @@ export default function CreatePostPage({
             <button
               type="submit"
               className="post-form__btn post-form__btn--primary"
-              disabled={submitting || !title.trim()}
+              disabled={submitting || !community || !title.trim()}
             >
               {submitting ? "Posting..." : "Post"}
             </button>
           </div>
         </div>
       </form>
-    </main>
+    </section>
   );
 }

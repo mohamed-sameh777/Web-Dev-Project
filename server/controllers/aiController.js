@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const Post = require("../models/Post");
 
 const MIN_TEXT_LENGTH = 80;
 const GEMINI_MODELS = [
@@ -85,20 +86,14 @@ const summarizePost = async (req, res) => {
       return res.status(400).json({ message: "Invalid post ID" });
     }
 
-    const Post = mongoose.models.Post;
-    if (!Post) {
-      return res
-        .status(503)
-        .json({ message: "Post model is not registered yet" });
-    }
-
-    const post = await Post.findById(postId);
+    const post = await Post.findById(postId).active();
     if (!post) {
       return res.status(404).json({ message: "Post not found" });
     }
 
-    // 1. Check cache: reuse summary if it exists and the post hasn't been edited since
-    const postUpdatedAt = post.updatedAt ? new Date(post.updatedAt) : null;
+    const postUpdatedAt = post.editedAt === undefined
+      ? post.updatedAt
+      : post.editedAt ?? post.createdAt;
     const summaryUpdatedAt = post.aiSummaryUpdatedAt
       ? new Date(post.aiSummaryUpdatedAt)
       : null;
@@ -135,11 +130,14 @@ const summarizePost = async (req, res) => {
     const now = new Date();
 
     // 4. Persist cache without bumping post.updatedAt
-    await Post.updateOne(
-      { _id: postId },
+    const result = await Post.updateOne(
+      { _id: postId, title: post.title, content: post.content, editedAt: post.editedAt ?? null },
       { $set: { aiSummary: summary, aiSummaryUpdatedAt: now } },
       { timestamps: false },
-    );
+    ).active();
+    if (!result.matchedCount) {
+      return res.status(409).json({ message: "This post changed while the summary was being generated. Please try again." });
+    }
 
     return res.status(200).json({
       summarizable: true,

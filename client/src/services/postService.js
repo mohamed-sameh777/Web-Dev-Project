@@ -13,25 +13,40 @@ const apiClient = axios.create({
   },
 });
 
-// Automatically attach the logged-in user's JWT token (from Member 1's Auth)
-// or temporary dev user ID header when testing locally before Auth is merged.
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
-// GET /api/posts — Fetch recent posts (optional filters: { community, author })
-export async function getPosts(params = {}) {
-  const response = await apiClient.get("/posts", { params });
-  return response.data.posts || [];
+// GET /api/posts — Fetch paginated & sorted feed metadata
+// params: { community?, author?, sort?: "new" | "top", page?: number, cursor?: string, limit?: number }
+export async function getFeedPage(params = {}, signal) {
+  const response = await apiClient.get("/posts", { params, signal });
+  const data = response.data || {};
+  return {
+    posts: data.posts || [],
+    page: data.page ?? 1,
+    limit: data.limit ?? (params.limit || 10),
+    total: data.total ?? (data.posts?.length || 0),
+    totalPages: data.totalPages ?? 1,
+    hasMore: Boolean(data.hasMore),
+    nextCursor: data.nextCursor ?? null,
+  };
+}
+
+// GET /api/posts — Backwards-compatible helper returning only the posts array
+export async function getPosts(params = {}, signal) {
+  const feed = await getFeedPage(params, signal);
+  return feed.posts;
 }
 
 // GET /api/posts/:id — Fetch a single post by ID
-export async function getPostById(postId) {
-  const response = await apiClient.get(`/posts/${postId}`);
+export async function getPostById(postId, signal) {
+  const response = await apiClient.get(`/posts/${postId}`, { signal });
   return response.data.post;
 }
 

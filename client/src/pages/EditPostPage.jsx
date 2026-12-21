@@ -6,16 +6,12 @@ import {
   getPostById,
   updatePost,
 } from "../services/postService";
+import { MAX_CONTENT_LENGTH, MAX_TITLE_LENGTH, validatePostFields } from "./postFields";
 import "./PostForm.css";
-
-const MAX_TITLE_LENGTH = 300;
 
 export default function EditPostPage({
   currentUser = null,
-  previewMode = false,
-  findLocalPost = null,
-  onLocalUpdate = null,
-  onLocalDelete = null,
+  onPostsChanged,
 }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -30,41 +26,26 @@ export default function EditPostPage({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    async function loadPost() {
-      try {
-        let fetched = null;
-        if (previewMode && findLocalPost) {
-          fetched = findLocalPost(id);
-        } else {
-          fetched = await getPostById(id);
-        }
+    getPostById(id, controller.signal).then(
+      (fetched) => {
+        if (controller.signal.aborted) return;
+        setPost(fetched);
+        setTitle(fetched.title || "");
+        setContent(fetched.content || "");
+        setImageUrl(fetched.imageUrl || "");
+        setLoading(false);
+      },
+      (err) => {
+        if (controller.signal.aborted) return;
+        setError(err.response?.data?.message || "Failed to load post.");
+        setLoading(false);
+      },
+    );
 
-        if (!cancelled) {
-          if (!fetched) {
-            setError("Post not found.");
-          } else {
-            setPost(fetched);
-            setTitle(fetched.title || "");
-            setContent(fetched.content || "");
-            setImageUrl(fetched.imageUrl || "");
-          }
-          setLoading(false);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.response?.data?.message || "Failed to load post.");
-          setLoading(false);
-        }
-      }
-    }
-
-    loadPost();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, previewMode, findLocalPost]);
+    return () => controller.abort();
+  }, [id]);
 
   const currentUserId = currentUser?._id || currentUser?.id || "";
   const postAuthorId =
@@ -77,44 +58,19 @@ export default function EditPostPage({
     event.preventDefault();
     setError("");
 
-    const trimmedTitle = title.trim();
-    const trimmedContent = content.trim();
-    const trimmedImageUrl = imageUrl.trim();
+    if (saving || !isAuthor) return;
 
-    if (!isAuthor) {
-      setError("Only the post author can edit this post.");
-      return;
-    }
-    if (!trimmedTitle) {
-      setError("Post title cannot be empty.");
-      return;
-    }
-    if (
-      trimmedImageUrl &&
-      !trimmedImageUrl.startsWith("http://") &&
-      !trimmedImageUrl.startsWith("https://")
-    ) {
-      setError("Image URL must start with http:// or https://");
+    const fields = { title: title.trim(), content: content.trim(), imageUrl: imageUrl.trim() };
+    const message = validatePostFields(fields);
+    if (message) {
+      setError(message);
       return;
     }
 
     setSaving(true);
     try {
-      if (previewMode && onLocalUpdate) {
-        onLocalUpdate(id, {
-          title: trimmedTitle,
-          content: trimmedContent,
-          imageUrl: trimmedImageUrl,
-        });
-        navigate(`/posts/${id}`);
-        return;
-      }
-
-      await updatePost(id, {
-        title: trimmedTitle,
-        content: trimmedContent,
-        imageUrl: trimmedImageUrl,
-      });
+      await updatePost(id, fields);
+      onPostsChanged();
       navigate(`/posts/${id}`);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save changes.");
@@ -126,13 +82,8 @@ export default function EditPostPage({
     setSaving(true);
     setError("");
     try {
-      if (previewMode && onLocalDelete) {
-        onLocalDelete(id);
-        navigate("/");
-        return;
-      }
-
       await deletePost(id);
+      onPostsChanged();
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to delete post.");
@@ -143,22 +94,22 @@ export default function EditPostPage({
 
   if (loading) {
     return (
-      <main className="post-form-page">
+      <section className="post-form-page">
         <div className="post-form-card post-form__status">Loading post...</div>
-      </main>
+      </section>
     );
   }
 
   if (!post) {
     return (
-      <main className="post-form-page">
+      <section className="post-form-page">
         <div className="post-form-card post-form__status">
           <p>{error || "Post not found."}</p>
           <Link to="/" className="post-form__btn post-form__btn--secondary">
             Back to posts
           </Link>
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -168,7 +119,7 @@ export default function EditPostPage({
       : "general";
 
   return (
-    <main className="post-form-page">
+    <section className="post-form-page">
       <div className="post-form-page__header">
         <h1 className="post-form-page__title">Edit post</h1>
         <Link to={`/posts/${id}`} className="post-form-page__back">
@@ -186,8 +137,7 @@ export default function EditPostPage({
 
         {!isAuthor && (
           <div className="post-form__error" role="alert">
-            You are not the author of this post. Switch to the Author role (or log in
-            as the author) to edit it.
+            Only the post author can edit this post.
           </div>
         )}
 
@@ -249,6 +199,7 @@ export default function EditPostPage({
           </label>
           <textarea
             id="edit-content"
+            maxLength={MAX_CONTENT_LENGTH}
             className="post-form__textarea"
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -308,6 +259,6 @@ export default function EditPostPage({
           </div>
         </div>
       </form>
-    </main>
+    </section>
   );
 }

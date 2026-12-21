@@ -1,11 +1,9 @@
-import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
     CalendarDays,
     Users,
     ShieldCheck,
-    FileText,
 } from "lucide-react";
 
 import {
@@ -13,34 +11,21 @@ import {
     joinCommunity,
     leaveCommunity,
 } from "../services/communityApi";
-
+import PostFeed from "../components/PostFeed";
 import "./CommunityPage.css";
 
-export default function CommunityPage({
-    onMembershipChanged,
-}) {
+export default function CommunityPage(props) {
     const { name } = useParams();
-
-    return (
-        <CommunityDetails
-            key={name}
-            name={name}
-            onMembershipChanged={onMembershipChanged}
-        />
-    );
+    return <CommunityDetails key={name} name={name} {...props} />;
 }
 
-function CommunityDetails({
-    name,
-    onMembershipChanged,
-}) {
+function CommunityDetails({ name, onMembershipChanged, currentUser, postsRevision, onPostsChanged }) {
+    const userId = currentUser?._id || currentUser?.id || null;
     const [community, setCommunity] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [actionError, setActionError] = useState("");
     const [updating, setUpdating] = useState(false);
-
-   
 
     // Fetch community details from MongoDB through the API
     useEffect(() => {
@@ -197,8 +182,6 @@ function CommunityDetails({
 
             </header>
 
-            
-
             {actionError && (
                 <p className="community-page-error" role="alert">
                     {actionError}
@@ -209,17 +192,12 @@ function CommunityDetails({
 
                 {/* Community feed - Member 4 integration */}
                 <section className="community-feed">
-
-                    <div className="community-empty-feed">
-                        <FileText size={38} />
-
-                        <h3>Community posts</h3>
-
-                        <p>
-                            Community feed integration coming soon.
-                        </p>
-                    </div>
-
+                    <PostFeed
+                        community={community.name}
+                        currentUser={currentUser}
+                        postsRevision={postsRevision}
+                        onPostsChanged={onPostsChanged}
+                    />
                 </section>
 
                 {/* About community */}

@@ -54,6 +54,7 @@ const { searchAll } = require("../controllers/searchController");
  *         required: true
  *         schema:
  *           type: string
+ *           maxLength: 100
  *           example: web
  *         description: Case-insensitive search keyword (special regex characters are escaped safely)
  *       - in: query
@@ -73,7 +74,7 @@ const { searchAll } = require("../controllers/searchController");
  *         description: Maximum number of results per category
  *     responses:
  *       200:
- *         description: Matching search results grouped by category
+ *         description: Matching results grouped by category, with counts of returned items
  *         content:
  *           application/json:
  *             schema:

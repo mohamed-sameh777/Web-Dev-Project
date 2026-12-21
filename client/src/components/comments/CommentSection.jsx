@@ -47,19 +47,11 @@ const updateNodeInTree = (nodes, commentId, updatedFields) =>
     return node;
   });
 
-// Fallback user reader until Member 1's AuthContext is wired in PostDetail
-const getFallbackUser = () => {
-  try {
-    return JSON.parse(localStorage.getItem("user") || "null");
-  } catch {
-    return null;
-  }
-};
-
 function CommentSection({
   postId,
-  communityCreatorId = null,
+  isCommunityMod = false,
   currentUser = null,
+  onCommentAdded,
 }) {
   const [comments, setComments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -67,8 +59,7 @@ function CommentSection({
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
-  const activeUser = currentUser || getFallbackUser();
-  const currentUserId = activeUser?._id || activeUser?.id || null;
+  const currentUserId = currentUser?._id || currentUser?.id || null;
 
   useEffect(() => {
     if (!postId) return;
@@ -112,6 +103,7 @@ function CommentSection({
     });
     setComments((prev) => [created, ...prev]);
     setTotalCount((prev) => prev + 1);
+    onCommentAdded?.();
   };
 
   const handleReply = async (parentCommentId, content) => {
@@ -122,6 +114,7 @@ function CommentSection({
     });
     setComments((prev) => insertReplyInTree(prev, parentCommentId, created));
     setTotalCount((prev) => prev + 1);
+    onCommentAdded?.();
   };
 
   const handleEdit = async (commentId, content) => {
@@ -187,7 +180,7 @@ function CommentSection({
               comment={comment}
               depth={0}
               currentUserId={currentUserId}
-              communityCreatorId={communityCreatorId}
+              isCommunityMod={isCommunityMod}
               onReply={handleReply}
               onEdit={handleEdit}
               onDelete={handleDelete}

@@ -3,7 +3,7 @@ import { Plus, LogOut, User as UserIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import SearchBar from "./SearchBar";
 
-export default function Navbar({ previewMode, previewRole, onSwitchPreviewRole }) {
+export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -23,32 +23,6 @@ export default function Navbar({ previewMode, previewRole, onSwitchPreviewRole }
         <SearchBar />
 
         <div className="app-header__right">
-          {!isAuthenticated && previewMode && onSwitchPreviewRole && ( 
-            <div className="role-switcher" title="Preview mode role switcher">
-              <button
-                type="button"
-                className={previewRole === "author" ? "active" : ""}
-                onClick={() => onSwitchPreviewRole("author")}
-              >
-                Author
-              </button>
-              <button
-                type="button"
-                className={previewRole === "mod" ? "active" : ""}
-                onClick={() => onSwitchPreviewRole("mod")}
-              >
-                Mod
-              </button>
-              <button
-                type="button"
-                className={previewRole === "guest" ? "active" : ""}
-                onClick={() => onSwitchPreviewRole("guest")}
-              >
-                Guest
-              </button>
-            </div>
-          )}
-
           {isAuthenticated ? (
             <>
               <Link to="/submit" className="create-post-btn">

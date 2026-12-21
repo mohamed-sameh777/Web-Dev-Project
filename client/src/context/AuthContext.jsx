@@ -35,10 +35,7 @@ export function AuthProvider({ children }) {
 
     const storedToken = localStorage.getItem("token");
 
-    if (!storedToken) {
-      setLoading(false);
-      return;
-    }
+    if (!storedToken) return;
 
     let isMounted = true;
 
@@ -68,23 +65,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-  if (loading) return;
-
-  if (token && user) {
-    connectSocket(token);
-  } else {
-    disconnectSocket();
-  }
-
-  return () => {
-    disconnectSocket();
-  };
-}, [token, user, loading]);
+    if (loading) return;
+    if (token && user) connectSocket(token);
+    else disconnectSocket();
+    return () => disconnectSocket();
+  }, [token, user, loading]);
 
   const persistSession = (newToken, newUser) => {
     localStorage.setItem("token", newToken);
     localStorage.setItem("user", JSON.stringify(newUser));
-
     setToken(newToken);
     setUser(newUser);
   };

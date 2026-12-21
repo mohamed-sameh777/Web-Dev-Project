@@ -32,7 +32,7 @@ function CommentItem({
   comment,
   depth = 0,
   currentUserId = null,
-  communityCreatorId = null,
+  isCommunityMod = false,
   onReply,
   onEdit,
   onDelete,
@@ -58,10 +58,6 @@ function CommentItem({
   const isLoggedIn = Boolean(currentUserId);
   const isAuthor =
     isLoggedIn && authorId && authorId.toString() === currentUserId.toString();
-  const isCommunityMod =
-    isLoggedIn &&
-    communityCreatorId &&
-    communityCreatorId.toString() === currentUserId.toString();
 
   const hiddenCount = countDescendants(comment.replies);
   const shouldIndent = depth > 0 && depth <= MAX_VISUAL_DEPTH;
@@ -296,7 +292,7 @@ function CommentItem({
                     comment={reply}
                     depth={depth + 1}
                     currentUserId={currentUserId}
-                    communityCreatorId={communityCreatorId}
+                    isCommunityMod={isCommunityMod}
                     onReply={onReply}
                     onEdit={onEdit}
                     onDelete={onDelete}
