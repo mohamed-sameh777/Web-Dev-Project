@@ -24,17 +24,7 @@ export async function getMyVotes(targetType, ids) {
   });
   return response.data.votes || {};
 }
-const stateCache = new Map();
-const cacheKey = (userId, targetType, targetId) =>
-  `${userId || "guest"}:${targetType}:${targetId}`;
 
-export function readVoteCache(userId, targetType, targetId) {
-  return stateCache.get(cacheKey(userId, targetType, targetId)) || null;
-}
-
-export function writeVoteCache(userId, targetType, targetId, state) {
-  stateCache.set(cacheKey(userId, targetType, targetId), state);
-}
 const pending = { post: new Map(), comment: new Map() };
 let flushTimer = null;
 

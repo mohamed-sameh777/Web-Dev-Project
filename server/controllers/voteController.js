@@ -28,75 +28,57 @@ class VoteError extends Error {
     this.status = status;
   }
 }
-function isRetryable(error) {
-  return (
-    error?.code === 11000 ||
-    error?.code === 112 ||
-    error?.codeName === "WriteConflict" ||
-    /write conflict/i.test(error?.message || "")
-  );
+// Vote state follows the same visibility rules as the feed and discussion.
+async function visibleTargets(targetType, ids, session = null) {
+  const filter = { _id: { $in: ids } };
+  if (targetType === "Post") {
+    return Post.find(filter).active().select("voteScore").session(session).lean();
+  }
+  const comments = await Comment.find({ ...filter, status: "ACTIVE" })
+    .select("voteScore post")
+    .session(session)
+    .populate({ path: "post", select: "_id", match: { deletedAt: null } })
+    .lean();
+  return comments.filter((comment) => comment.post);
 }
 
-async function withRetry(operation, maxAttempts = 8) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await operation();
-    } catch (error) {
-      if (!isRetryable(error) || attempt >= maxAttempts) throw error;
-      // small random backoff so the colliding requests stop colliding
-      await new Promise((resolve) => setTimeout(resolve, Math.random() * 15 * attempt));
-    }
-  }
-}
 async function applyVote({ userId, targetType, targetId, value }) {
   const Model = modelFor(targetType);
-
-  const targetFilter = { _id: targetId };
-  if (targetType === "Comment") targetFilter.status = "ACTIVE";
-  const targetExists = await Model.exists(targetFilter);
-  if (!targetExists) {
-    throw new VoteError(
-      404,
-      targetType === "Comment"
-        ? "Comment not found or no longer open for voting"
-        : "Post not found"
-    );
-  }
-
   const voteFilter = { user: userId, targetType, target: targetId };
-  let previous;
 
-  if (value === 0) {
-    const removed = await withRetry(() => Vote.findOneAndDelete(voteFilter));
-    previous = removed ? removed.value : 0;
-  } else {
-    const before = await withRetry(() =>
-      Vote.findOneAndUpdate(
-        voteFilter,
-        { $set: { value } },
-        { upsert: true, returnDocument: "before", runValidators: true }
-      )
-    );
-    previous = before ? before.value : 0;
+  // The driver retries transient write conflicts. Concurrent first votes can
+  // also collide on the unique index, in which case retry the whole transaction.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await mongoose.connection.transaction(async (session) => {
+        const [target] = await visibleTargets(targetType, [targetId], session);
+        if (!target) throw new VoteError(404, `${targetType} not found`);
+
+        const before = value === 0
+          ? await Vote.findOneAndDelete(voteFilter, { session })
+          : await Vote.findOneAndUpdate(
+              voteFilter,
+              { $set: { value } },
+              { session, upsert: true, returnDocument: "before", runValidators: true }
+            );
+        const previous = before?.value ?? 0;
+        const delta = value - previous;
+        let voteScore = target.voteScore ?? 0;
+        if (delta !== 0) {
+          const updated = await Model.findByIdAndUpdate(
+            targetId,
+            { $inc: { voteScore: delta } },
+            { session, returnDocument: "after", timestamps: false, projection: { voteScore: 1 } }
+          );
+          if (!updated) throw new VoteError(404, "Target was deleted");
+          voteScore = updated.voteScore;
+        }
+        return { voteScore, userVote: value, previous, delta };
+      });
+    } catch (error) {
+      if (error.code !== 11000 || attempt >= 5) throw error;
+    }
   }
-
-  const delta = value - previous;
-
-  // timestamps:false -> voting must NOT bump `updatedAt`, otherwise PostCard shows "(edited)".
-  const updated = await withRetry(() =>
-    Model.findByIdAndUpdate(
-      targetId,
-      delta === 0 ? {} : { $inc: { voteScore: delta } },
-      { returnDocument: "after", timestamps: false, projection: { voteScore: 1 } }
-    )
-  );
-
-  if (!updated) {
-    await Vote.deleteOne(voteFilter);
-    throw new VoteError(404, "Target was deleted");
-  }
-
-  return { voteScore: updated.voteScore ?? 0, userVote: value, previous, delta };
 }
 
 async function recalculateScore(targetType, targetId) {
@@ -178,10 +160,7 @@ const getVoteState = async (req, res) => {
       return res.status(400).json({ message: "Invalid targetId" });
     }
 
-    const target = await modelFor(targetType)
-      .findById(targetId)
-      .select("voteScore")
-      .lean();
+    const [target] = await visibleTargets(targetType, [targetId]);
     if (!target) {
       return res.status(404).json({ message: `${targetType} not found` });
     }
@@ -247,8 +226,12 @@ const getMyVotes = async (req, res) => {
       .lean();
 
     const map = {};
-    for (const vote of votes) {
-      map[vote.target.toString()] = vote.value;
+    if (votes.length) {
+      const targets = await visibleTargets(targetType, votes.map((vote) => vote.target));
+      const visibleIds = new Set(targets.map((target) => String(target._id)));
+      for (const vote of votes) {
+        if (visibleIds.has(String(vote.target))) map[vote.target.toString()] = vote.value;
+      }
     }
     return res.status(200).json({ votes: map });
   } catch (error) {

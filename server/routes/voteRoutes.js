@@ -59,6 +59,7 @@ const router = express.Router();
  *       Concurrency-safe. A unique index on (user, targetType, target) guarantees one vote per user per
  *       target, and the target's voteScore is changed only with $inc using the delta between the new and
  *       previous vote (e.g. switching up -> down changes the score by -2).
+ *       A MongoDB transaction commits the vote and score together.
  *     tags: [Votes]
  *     security:
  *       - bearerAuth: []
@@ -80,7 +81,7 @@ const router = express.Router();
  *       401:
  *         description: Authentication required
  *       404:
- *         description: Post/comment not found (or comment deleted/removed)
+ *         description: Post, comment or parent post is missing or removed
  */
 router.post("/", requireAuth, castVote);
 

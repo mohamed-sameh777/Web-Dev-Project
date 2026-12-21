@@ -2,15 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import {
-  castVote,
-  fetchMyVote,
-  readVoteCache,
-  writeVoteCache,
-} from "../services/voteService";
+import { castVote, fetchMyVote } from "../services/voteService";
 import "./VoteButtons.css";
-
-const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
 // 1234 -> "1.2k", 1500000 -> "1.5M" (same style as Reddit)
 function formatScore(value) {
@@ -31,45 +24,33 @@ function formatScore(value) {
  * - Click the active arrow again to remove your vote; click the other arrow to switch.
  * - Rapid clicking is safe: requests are sent one at a time and only the LATEST intention is sent.
  * - Guests are sent to /login when they click.
- * - Demo posts (ids that are not real MongoDB ids) vote locally only, so Preview Mode still works.
  */
-export default function VoteButtons({
-  targetType,
-  targetId,
-  initialScore = 0,
-  variant = "pill", // "pill" (posts) | "inline" (comments)
-}) {
-  const navigate = useNavigate();
+export default function VoteButtons(props) {
   const { user, isAuthenticated } = useAuth();
-  const userId = isAuthenticated ? user?._id || user?.id || null : null;
-  const isLocalOnly = !OBJECT_ID_PATTERN.test(String(targetId));
+  const userId = isAuthenticated ? user?._id || user?.id : null;
+  // Reset local optimistic state when a new score arrives or the account changes.
+  const key = [userId, props.targetType, props.targetId, props.initialScore].join(":");
+  return <VoteControl key={key} {...props} userId={userId} />;
+}
 
-  const [state, setState] = useState(() => {
-    const cached = readVoteCache(userId, targetType, targetId);
-    return cached
-      ? { score: cached.score, userVote: cached.userVote, touched: true }
-      : { score: initialScore ?? 0, userVote: 0, touched: false };
-  });
+function VoteControl({ targetType, targetId, userId, initialScore = 0, variant = "pill" }) {
+  const navigate = useNavigate();
+  const [{ score, userVote }, setState] = useState({ score: initialScore, userVote: 0 });
   const [error, setError] = useState("");
 
-  // Until the user interacts we follow the score the parent passes in (e.g. after a refetch).
-  const score = state.touched ? state.score : initialScore ?? 0;
-  // Guests never have a highlighted arrow.
-  const userVote = userId ? state.userVote : 0;
-
+  const interacted = useRef(false);
   const sendingRef = useRef(false);
   const desiredRef = useRef(userVote);
   const confirmedRef = useRef({ score, userVote });
 
   // Load "what did I vote on this?" (batched with every other VoteButtons on the page).
   useEffect(() => {
-    if (!userId || isLocalOnly) return undefined;
-    if (readVoteCache(userId, targetType, targetId)) return undefined;
+    if (!userId) return undefined;
 
     let cancelled = false;
     fetchMyVote(targetType, targetId)
       .then((vote) => {
-        if (cancelled || sendingRef.current) return;
+        if (cancelled || interacted.current) return;
         desiredRef.current = vote;
         confirmedRef.current = { ...confirmedRef.current, userVote: vote };
         setState((prev) => ({ ...prev, userVote: vote }));
@@ -80,7 +61,7 @@ export default function VoteButtons({
     return () => {
       cancelled = true;
     };
-  }, [userId, targetType, targetId, isLocalOnly]);
+  }, [userId, targetType, targetId]);
 
   // Sends the user's latest wish to the server. Runs one request at a time; if the user clicked
   // again meanwhile, the loop sends the newest value afterwards (older clicks are skipped).
@@ -95,15 +76,14 @@ export default function VoteButtons({
             score: result.voteScore,
             userVote: result.userVote,
           };
-          writeVoteCache(userId, targetType, targetId, confirmedRef.current);
           if (desiredRef.current === value) {
             // No newer click is waiting -> show the server's authoritative number.
-            setState({ ...confirmedRef.current, touched: true });
+            setState({ ...confirmedRef.current });
           }
         } catch (err) {
           // Roll back to the last state the server confirmed.
           desiredRef.current = confirmedRef.current.userVote;
-          setState({ ...confirmedRef.current, touched: true });
+          setState({ ...confirmedRef.current });
           if (err?.response?.status === 401) {
             setError("Please log in again to vote.");
           } else {
@@ -123,6 +103,7 @@ export default function VoteButtons({
       return;
     }
 
+    interacted.current = true;
     const next = userVote === direction ? 0 : direction;
     if (!sendingRef.current) {
       confirmedRef.current = { score, userVote };
@@ -130,13 +111,9 @@ export default function VoteButtons({
 
     // Optimistic update: switching up -> down changes the score by 2, removing by 1, etc.
     setError("");
-    setState({ score: score + (next - userVote), userVote: next, touched: true });
+    setState({ score: score + (next - userVote), userVote: next });
     desiredRef.current = next;
 
-    if (isLocalOnly) {
-      confirmedRef.current = { score: score + (next - userVote), userVote: next };
-      return;
-    }
     if (!sendingRef.current) {
       flushVotes();
     }

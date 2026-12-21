@@ -39,9 +39,10 @@ async function main() {
     console.error("MONGO_URI is missing in server/.env");
     process.exit(1);
   }
-  await mongoose.connect(uri, { dbName: "vote_stress_test" });
+  const dbName = `vote_stress_test_${oid()}`;
+  await mongoose.connect(uri, { dbName });
   await Promise.all([Vote.syncIndexes(), Post.syncIndexes(), Comment.syncIndexes()]);
-  console.log("Connected to throwaway DB 'vote_stress_test'\n");
+  console.log(`Connected to throwaway DB '${dbName}'\n`);
 
   console.log("1) Basic up / switch / remove");
   {
@@ -149,8 +150,38 @@ console.log("\n2) 100 simultaneous identical upvotes from one user");
     check("updatedAt unchanged", fresh.updatedAt.getTime() === post.updatedAt.getTime());
   }
 
+  console.log("\n7) Deleted posts and transaction rollback");
+  {
+    const post = await newPost();
+    const comment = await Comment.create({ post: post._id, author: oid(), content: "reply" });
+    const vote = { userId: oid(), targetType: "Post", targetId: post._id, value: 1 };
+    const original = Post.findByIdAndUpdate;
+    let rolledBack = false;
+    try {
+      Post.findByIdAndUpdate = async () => { throw new Error("Simulated score write failure"); };
+      await applyVote(vote);
+    } catch (error) {
+      rolledBack = error.message === "Simulated score write failure";
+    } finally {
+      Post.findByIdAndUpdate = original;
+    }
+    check("failed score write rolls back the vote",
+      rolledBack && (await sumOfVotes("Post", post._id)).count === 0);
+    await Post.updateOne({ _id: post._id }, { $set: { deletedAt: new Date() } });
+    for (const [targetType, targetId] of [["Post", post._id], ["Comment", comment._id]]) {
+      let blocked = false;
+      try {
+        await applyVote({ ...vote, targetType, targetId });
+      } catch (error) {
+        blocked = error.status === 404;
+      }
+      check(`${targetType} votes on deleted threads return 404`, blocked);
+    }
+  }
+
   console.log(`\nResult: ${passed} passed, ${failed} failed`);
   try {
+    if (mongoose.connection.name !== dbName) throw new Error("Unexpected test database");
     await mongoose.connection.dropDatabase();
     console.log("Throwaway DB dropped.");
   } catch (e) {
